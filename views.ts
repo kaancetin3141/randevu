@@ -367,6 +367,16 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .map-toggle:hover{color:var(--blue-h)}
 .biz-map{height:380px;margin-top:12px}
 .map-hint{padding:12px 24px 18px;font-size:13px;color:var(--sub);margin:0}
+.map-empty{
+  display:grid;justify-items:center;gap:6px;text-align:center;padding:44px 24px;
+  margin-top:12px;border:1px dashed var(--hair-strong);border-radius:16px;
+  background:linear-gradient(180deg,#fff,rgba(0,0,0,.015));color:var(--sub);font-size:13px;
+}
+.map-empty b{color:var(--ink);font-size:15px}
+.map-empty .map-empty-ic{
+  display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:50%;background:rgba(0,113,227,.08);color:var(--blue);margin-bottom:2px;
+}
 /* Leaflet pinleri: Apple Maps tarzı minimal daireler */
 .biz-pin{
   width:26px;height:26px;border-radius:50%;background:#fff;
@@ -1066,7 +1076,21 @@ const MOTION_JS = `<script>
 })();
 </script>`;
 
-function pageShell(o: { title: string; desc: string; body: string; scripts?: string[]; extraCss?: string[]; gwPort?: string | null; bodyClass?: string }): string {
+function pageShell(o: {
+  title: string
+  desc: string
+  body: string
+  scripts?: string[]
+  extraCss?: string[]
+  gwPort?: string | null
+  bodyClass?: string
+  canonical?: string
+  ogType?: string
+  image?: string
+  noindex?: boolean
+  jsonLd?: unknown
+  geo?: { lat: number; lng: number; place?: string }
+}): string {
   // Sürüm parametresi: CSS/JS içeriğinin djb2 özeti — içerik değişince URL değişir,
   // tarayıcı/heuristik önbellek eski stili servis edemez (cache-busting).
   let _vh = 5381;
@@ -1081,6 +1105,20 @@ function pageShell(o: { title: string; desc: string; body: string; scripts?: str
   };
   const scripts = (o.scripts || []).map((s) => `<script src="${gw(s)}" defer></script>`).join('\n  ');
   const extraCss = (o.extraCss || []).map((s) => `<link rel="stylesheet" href="${gw(s)}">`).join('\n  ');
+
+  // ---- SEO / paylaşım etiketleri
+  const canonical = o.canonical ? esc(o.canonical) : '';
+  const image = o.image ? esc(o.image) : '';
+  const geoMeta = o.geo
+    ? `
+<meta name="geo.position" content="${o.geo.lat};${o.geo.lng}">
+<meta name="ICBM" content="${o.geo.lat}, ${o.geo.lng}">${o.geo.place ? `
+<meta name="geo.placename" content="${esc(o.geo.place)}">` : ''}`
+    : '';
+  const jsonLdTag = o.jsonLd
+    ? `
+<script type="application/ld+json">${JSON.stringify(o.jsonLd).replace(/</g, '\\u003c')}</script>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -1088,7 +1126,20 @@ function pageShell(o: { title: string; desc: string; body: string; scripts?: str
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.desc)}">
+<meta name="robots" content="${o.noindex ? 'noindex,nofollow' : 'index,follow'}">
 <meta name="theme-color" content="#ffffff">
+${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
+<meta property="og:site_name" content="GNC Randevu">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:type" content="${esc(o.ogType || 'website')}">
+<meta property="og:title" content="${esc(o.title)}">
+<meta property="og:description" content="${esc(o.desc)}">
+${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
+${image ? `<meta property="og:image" content="${image}">` : ''}
+<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:title" content="${esc(o.title)}">
+<meta name="twitter:description" content="${esc(o.desc)}">
+${image ? `<meta name="twitter:image" content="${image}">` : ''}${geoMeta}${jsonLdTag}
 <link rel="icon" href="${gw(FAVICON)}">
 <link rel="stylesheet" href="${gw('/assets/style.css')}">
   ${extraCss}
@@ -1150,7 +1201,7 @@ function siteFooter(gwPort?: string | null): string {
 
 // ---------------------------------------------------------------- ANA SAYFA
 
-export function homePage(baseDomain: string, gwPort?: string | null): string {
+export function homePage(baseDomain: string, gwPort?: string | null, origin?: string | null): string {
   const cfg = jsonIsland({ baseDomain });
   const chips: Array<[string, string]> = [
     ['', 'Tümü'],
@@ -1198,7 +1249,6 @@ export function homePage(baseDomain: string, gwPort?: string | null): string {
     <div class="hero-shot-media">
       <img class="hero-shot-img" src="${esc(assetUrl('/assets/img/hero-salon.jpg', gwPort))}" alt="Aydınlık ve minimal bir kuaför salonunun içi" width="1344" height="768" fetchpriority="high">
       <span class="hero-shot-fade" aria-hidden="true"></span>
-      <figcaption class="hero-shot-cap">Şık Kuaför &amp; Berber Salonu · Kadıköy</figcaption>
     </div>
   </figure>
 
@@ -1242,12 +1292,18 @@ export function homePage(baseDomain: string, gwPort?: string | null): string {
         <button type="button" class="map-toggle" id="map-toggle" aria-expanded="true" aria-controls="biz-map">Haritayı gizle</button>
       </div>
       <div id="biz-map" class="biz-map" role="application" aria-label="İşletmelerin harita üzerinde konumları"></div>
+      <div class="map-empty" id="map-empty" hidden>
+        <span class="map-empty-ic" aria-hidden="true">${icon('pin', 22)}</span>
+        <b>Haritada henüz işletme yok</b>
+        <span>İşletmelerin adres konumu eklendiğinde burada otomatik görünecek. Şimdilik listeyi kullanabilirsin.</span>
+      </div>
       <p class="map-hint" id="map-hint">Konum izni verirsen konumun da haritada görünür, en yakın işletme mavi pinle vurgulanır.</p>
     </div>
   </section>
 </main>
 ${siteFooter(gwPort)}`;
 
+  const originBase = String(origin || '').replace(/\/+$/, '');
   const shell = pageShell({
     title: 'GNC Randevu — Yakınındaki Berber, Kuaför, Dişçi ve Spa İşletmeleri',
     desc: 'Konumuna göre en yakın berber, kuaför, dişçi, güzellik salonu, spa ve dövme stüdyolarını bul; online randevunu saniyeler içinde oluştur.',
@@ -1255,6 +1311,20 @@ ${siteFooter(gwPort)}`;
     extraCss: ['/assets/leaflet/leaflet.css'],
     scripts: ['/assets/leaflet/leaflet.js', '/assets/home.js'],
     gwPort,
+    canonical: originBase ? `${originBase}/` : undefined,
+    image: originBase ? `${originBase}/assets/img/hero-salon.jpg` : undefined,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'GNC Randevu',
+      url: originBase ? `${originBase}/` : undefined,
+      inLanguage: 'tr-TR',
+      publisher: {
+        '@type': 'Organization',
+        name: 'GNC',
+        url: originBase || undefined,
+      },
+    },
   });
 
   // cfg adasını <main> başına değil body başına koy: defer script'ten Önce tanımlı olsun
@@ -1277,6 +1347,8 @@ export function detailPage(a: {
   provider: Json; services: Json[]; photos: Json[]; staff: Json[];
   reviews?: { items: Json[]; summary: Json } | null;
   homeUrl: string; gwPort?: string | null; embed?: boolean;
+  /** Kanonik adres için kök (ör. https://randevu.gncinc.online) */
+  origin?: string | null;
 }): string {
   // vitrin (tur4): portföy + ekip — güvenli varsayılanlarla al (upstream uyumu)
   const photos: Json[] = Array.isArray(a.photos) ? a.photos : [];
@@ -1775,6 +1847,57 @@ export function detailPage(a: {
 ${mobileCta}
 ${siteFooter(a.gwPort)}`;
 
+  // ---- SEO: kanonik adres + LocalBusiness yapısal verisi + geo meta
+  const originBase = String(a.origin || '').replace(/\/+$/, '');
+  const canonical = originBase ? `${originBase}/isletme/${encodeURIComponent(String(p.slug || ''))}` : undefined;
+  const schemaDay: Record<string, string> = {
+    mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday',
+    fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
+  };
+  const whMap = wh as Record<string, { start?: string; end?: string; closed?: boolean }>;
+  const openSpec = Object.keys(schemaDay)
+    .map((k) => ({ k, s: whMap[k] }))
+    .filter((x) => !!x.s && !x.s.closed && !!x.s.start && !!x.s.end)
+    .map((x) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: `https://schema.org/${schemaDay[x.k]}`,
+      opens: x.s!.start,
+      closes: x.s!.end,
+    }));
+  const ratingAvg = Number((a.reviews?.summary as Json | undefined)?.average ?? 0);
+  const ratingCount = Number((a.reviews?.summary as Json | undefined)?.count ?? 0);
+  const schemaType =
+    p.type === 'disci' ? 'Dentist'
+      : p.type === 'guzellik' || p.type === 'spa' ? 'BeautySalon'
+        : p.type === 'dovme' ? 'TattooParlor'
+          : 'HairSalon';
+  const geoObj = hasGeo
+    ? { lat: Number(p.lat), lng: Number(p.lng), place: [p.name, p.district, p.city].filter(Boolean).join(', ') }
+    : undefined;
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': schemaType,
+    name: p.name,
+    description: p.about || undefined,
+    telephone: p.phone || undefined,
+    image: originBase ? `${originBase}/assets/img/cover-salon.jpg` : undefined,
+    url: canonical,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: p.address || undefined,
+      addressLocality: p.city || undefined,
+      addressRegion: p.district || undefined,
+      addressCountry: 'TR',
+    },
+    geo: geoObj ? { '@type': 'GeoCoordinates', latitude: geoObj.lat, longitude: geoObj.lng } : undefined,
+    openingHoursSpecification: openSpec.length ? openSpec : undefined,
+    priceRange: '₺₺',
+    aggregateRating:
+      ratingCount > 0 && ratingAvg > 0
+        ? { '@type': 'AggregateRating', ratingValue: ratingAvg, reviewCount: ratingCount }
+        : undefined,
+  };
+
   return pageShell({
     title: `${p.name} — Online Randevu | GNC Randevu`,
     desc: `${p.name} (${p.city}) online randevu: hizmetler, çalışma saatleri ve uygun saatler. Saniyeler içinde üyeliksiz randevu.`,
@@ -1783,6 +1906,12 @@ ${siteFooter(a.gwPort)}`;
     extraCss: hasGeo ? ['/assets/leaflet/leaflet.css'] : undefined,
     scripts: hasGeo ? ['/assets/leaflet/leaflet.js', '/assets/detail.js'] : ['/assets/detail.js'],
     gwPort: a.gwPort,
+    canonical,
+    ogType: 'business.business',
+    image: originBase ? `${originBase}/assets/img/cover-salon.jpg` : undefined,
+    geo: geoObj,
+    jsonLd,
+    noindex: a.embed ? true : undefined,
   }).replace(
     '</main>',
     `<script id="page-data" type="application/json">${data}</script>\n</main>`
@@ -1829,6 +1958,7 @@ export function notFoundPage(
     title: 'İşletme bulunamadı | GNC Randevu',
     desc: 'Aradığın işletme bulunamadı.',
     gwPort,
+    noindex: true,
     body: `<header class="top"><div class="top-in">${logoMark(backHref)}</div></header>
 <main><div class="center-page"><div class="center-card" style="max-width:560px">
   <h1>Aradığın sayfa bulunamadı.</h1>
@@ -2167,6 +2297,26 @@ export const HOME_JS = `
   }
 
   function updateMap(items) {
+    // Konumu olan işletme yoksa dünya haritası yerine anlaşılır bir boş durum
+    // göster: gri/donuk harita "bozuk" izlenimi veriyordu.
+    var geoCount = 0;
+    for (var i0 = 0; i0 < items.length; i0++) {
+      var a0 = items[i0];
+      if (typeof a0.lat === 'number' && typeof a0.lng === 'number' && !isNaN(a0.lat) && !isNaN(a0.lng)) geoCount++;
+    }
+    var emptyEl = document.getElementById('map-empty');
+    if (!geoCount) {
+      if (mapEl) mapEl.style.display = 'none';
+      if (emptyEl) emptyEl.hidden = false;
+      var hint0 = document.getElementById('map-hint');
+      if (hint0) hint0.hidden = true;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+    var hint1 = document.getElementById('map-hint');
+    if (hint1) hint1.hidden = false;
+    if (mapEl) mapEl.style.display = '';
+
     if (!mapReady) { initMap(); if (!mapReady) return; }
     markerLayer.clearLayers();
     nearestM = null;
@@ -2326,7 +2476,6 @@ export const HOME_JS = `
         fillCities(x.j.cities || []);
         countEl.textContent = lastItems.length + ' işletme listeleniyor' + (state.q || state.type || state.city ? ' (filtreli)' : '');
         render(lastItems);
-        initMap();
         updateMap(lastItems);
       })
       .catch(function () {

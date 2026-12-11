@@ -36,6 +36,44 @@ const RESERVED_SLUGS = new Set([
   'randevu', 'www', 'crm', 'app', 'admin', 'api', 'ana', 'panel', 'mail', 'ftp', 'ns1', 'ns2',
 ]);
 
+// Kanonik/SEO kökü: alt alan adı dağıtımında her zaman randevu.<domain>
+const PUBLIC_ORIGIN = BASE_DOMAIN
+  ? `https://${BASE_DOMAIN.startsWith('randevu.') ? BASE_DOMAIN : 'randevu.' + BASE_DOMAIN}`
+  : '';
+
+// ---------------------------------------------------------------- randevu hız sınırı
+// Tek süreç (bun) üzerinde bellek içi; t3.micro için yeterli.
+// Amaç: bot/prototype isteklerle sahte randevu yağmurunu engellemek.
+const RL_IP_WINDOW = 10 * 60_000;
+const RL_IP_MAX = 6;              // aynı IP'den 10 dk'da en fazla 6 randevu isteği
+const RL_PHONE_WINDOW = 30 * 60_000;
+const RL_PHONE_MAX = 3;           // aynı telefondan 30 dk'da en fazla 3
+const RL_DUP_WINDOW = 2 * 60_000; // aynı telefon+işletme+slot 2 dk içinde tekrar gönderilemez
+
+const rlIpHits = new Map<string, number[]>();
+const rlPhoneHits = new Map<string, number[]>();
+const rlRecent = new Map<string, number>();
+
+function rlHit(map: Map<string, number[]>, key: string, windowMs: number, max: number): { ok: boolean; waitSec: number } {
+  const now = Date.now();
+  let arr = map.get(key);
+  if (!arr) {
+    arr = [];
+    map.set(key, arr);
+  }
+  while (arr.length && now - arr[0] >= windowMs) arr.shift();
+  if (arr.length >= max) {
+    return { ok: false, waitSec: Math.max(1, Math.ceil((windowMs - (now - arr[0])) / 1000)) };
+  }
+  arr.push(now);
+  if (map.size > 5000) {
+    for (const [k, v] of map) {
+      if (!v.length || now - v[v.length - 1] >= windowMs) map.delete(k);
+    }
+  }
+  return { ok: true, waitSec: 0 };
+}
+
 // ---------------------------------------------------------------- bellek cache
 
 type Entry = { expires: number; data: Json };
@@ -321,7 +359,7 @@ async function renderDetail(slug: string, subdomain: boolean, gwPort?: string | 
   // Gateway modunda ana sayfa bağlantısına param ekle (CRM'e düşmesin)
   // Düzeltme: "Tüm işletmeler" her zaman randevu LİSTESİNE gider (ana siteye değil)
   const homeUrl = subdomain && BASE_DOMAIN ? `https://${listHost()}` : gwq('/')
-  return { body: detailPage({ provider, services, photos, staff, reviews, homeUrl, gwPort, embed }), status: 200 };
+  return { body: detailPage({ provider, services, photos, staff, reviews, homeUrl, gwPort, embed, origin: PUBLIC_ORIGIN }), status: 200 };
 
   // BASE_DOMAIN=randevu.x biçimindeyse aynen; bare domain ise randevu. öneki ekle
   function listHost(): string {
@@ -603,13 +641,64 @@ Bun.serve({
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(body.date))) {
           return json({ success: false, error: 'Tarih biçimi geçersiz.' }, 400);
         }
+        // Honeypot: insanlar bu alanı görmez; doluysa bot.
+        if (body.website) {
+          return json({ success: false, error: 'Geçersiz istek.' }, 400);
+        }
+
+        // ---- kötü niyetli / sahte randevu koruması (bellek içi hız sınırı)
+        const ipRaw = String(req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '')
+          .split(',')[0]
+          .trim();
+        const ip = ipRaw || 'unknown';
+        const ipCheck = rlHit(rlIpHits, ip, RL_IP_WINDOW, RL_IP_MAX);
+        if (!ipCheck.ok) {
+          return json(
+            {
+              success: false,
+              error: `Çok fazla randevu denemesi yapıldı. Lütfen ${Math.ceil(ipCheck.waitSec / 60)} dakika sonra tekrar dene.`,
+            },
+            429,
+          );
+        }
+        const phoneDigits = String(body.customerPhone).replace(/\D/g, '');
+        if (phoneDigits.length >= 10) {
+          const pCheck = rlHit(rlPhoneHits, phoneDigits, RL_PHONE_WINDOW, RL_PHONE_MAX);
+          if (!pCheck.ok) {
+            return json(
+              { success: false, error: 'Bu telefon numarasıyla çok fazla randevu talebi gönderildi. Lütfen daha sonra tekrar dene.' },
+              429,
+            );
+          }
+        }
+        const dupKey = [phoneDigits, String(body.providerSlug), String(body.date), String(body.time)].join('|');
+        const lastDup = rlRecent.get(dupKey);
+        if (lastDup && Date.now() - lastDup < RL_DUP_WINDOW) {
+          return json(
+            { success: false, error: 'Bu randevu için isteğin zaten alındı. Birkaç dakika içinde tekrar oluşturulamaz.' },
+            409,
+          );
+        }
+
         const r = await upstream('/api/public/appointments', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
           timeoutMs: 12000,
         });
-        if (r.ok && r.data) return json({ success: true, data: r.data });
+        if (r.ok && r.data) {
+          // Aynı isteğin çift gönderimini engellemek için kısa süre işaretle
+          const phoneDigits = String(body.customerPhone).replace(/\D/g, '');
+          const dupKey = [phoneDigits, String(body.providerSlug), String(body.date), String(body.time)].join('|');
+          rlRecent.set(dupKey, Date.now());
+          if (rlRecent.size > 2000) {
+            const now = Date.now();
+            for (const [k, t] of rlRecent) {
+              if (now - t > RL_DUP_WINDOW) rlRecent.delete(k);
+            }
+          }
+          return json({ success: true, data: r.data });
+        }
         if (r.data && typeof r.data.error === 'string') {
           const status = [400, 401, 403, 404, 409, 422].includes(r.status) ? r.status : 400;
           return json({ success: false, error: r.data.error }, status);
@@ -618,7 +707,37 @@ Bun.serve({
       }
 
       // --- sayfalar
-      if (path === '/' && method === 'GET') return htmlRes(homePage(BASE_DOMAIN, gwPort));
+      if (path === '/' && method === 'GET') return htmlRes(homePage(BASE_DOMAIN, gwPort, PUBLIC_ORIGIN));
+
+      // --- SEO: robots + sitemap (arama motorları için)
+      if (path === '/robots.txt' && method === 'GET') {
+        const base = PUBLIC_ORIGIN || `https://${host}`;
+        return new Response(
+          `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /uyelik\n\nSitemap: ${base}/sitemap.xml\n`,
+          { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } },
+        );
+      }
+      if (path === '/sitemap.xml' && method === 'GET') {
+        const base = PUBLIC_ORIGIN || `https://${host}`;
+        let slugs: string[] = [];
+        try {
+          slugs = (await getBusinesses()).map((b) => String(b.slug || '')).filter(Boolean);
+        } catch {
+          slugs = [];
+        }
+        const lastmod = new Date().toISOString().slice(0, 10);
+        const urls = [`${base}/`, ...slugs.map((s) => `${base}/isletme/${encodeURIComponent(s)}`)];
+        const xml =
+          `<?xml version="1.0" encoding="UTF-8"?>\n` +
+          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+          urls
+            .map((u) => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc><lastmod>${lastmod}</lastmod></url>`)
+            .join('\n') +
+          `\n</urlset>\n`;
+        return new Response(xml, {
+          headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' },
+        });
+      }
       if (path === '/uyelik' && method === 'GET') return htmlRes(memberPage(BASE_DOMAIN, gwPort));
 
       const mDetail = path.match(/^\/isletme\/([^/]+)$/);
