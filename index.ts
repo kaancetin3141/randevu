@@ -97,6 +97,13 @@ function cacheSet(key: string, data: Json, ttlMs: number) {
   }
 }
 
+/** Prefix ile eşleşen önbellek kayıtlarını sil (randevu sonrası slot tazeleme). */
+function cacheDelPrefix(prefix: string) {
+  for (const k of mem.keys()) {
+    if (k.startsWith(prefix)) mem.delete(k);
+  }
+}
+
 // ---------------------------------------------------------------- upstream
 
 class UpstreamError extends Error {}
@@ -687,6 +694,9 @@ Bun.serve({
           timeoutMs: 12000,
         });
         if (r.ok && r.data) {
+          // Randevu oluştu: o gün/hizmet için slot önbelleğini hemen geçersiz kıl
+          // (aksi halde az önce dolan saat 10 sn daha "boş" görünür).
+          cacheDelPrefix(`slots:${String(body.providerSlug)}:${String(body.date)}:`);
           // Aynı isteğin çift gönderimini engellemek için kısa süre işaretle
           const phoneDigits = String(body.customerPhone).replace(/\D/g, '');
           const dupKey = [phoneDigits, String(body.providerSlug), String(body.date), String(body.time)].join('|');

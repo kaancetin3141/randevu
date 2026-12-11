@@ -715,6 +715,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 
 /* ═══ Randevu stüdyosu (tur6): görsel panel · adımlar · mikro animasyonlar ═══ */
 .booking{position:relative;margin:0 -22px;padding:6px 22px 0;isolation:isolate}
+#randevu{scroll-margin-top:80px}
 .bk-shell{
   position:relative;display:grid;grid-template-columns:1fr;background:#fff;
   border:1px solid var(--hair);border-radius:32px;overflow:hidden;
@@ -1716,7 +1717,7 @@ export function detailPage(a: {
         <li data-step="4"><span class="st-dot">4</span><span class="st-lbl">Bilgiler</span></li>
       </ol>
 
-      <div class="field">
+      <div class="field" id="service-block">
         <span class="f-eyebrow">1 · Hizmet</span>
         <label class="f-label" for="f-service">Hizmet seç</label>
         <select id="f-service"></select>
@@ -1728,13 +1729,13 @@ export function detailPage(a: {
         <select id="f-staff"></select>
       </div>
 
-      <div>
+      <div id="date-block">
         <span class="f-eyebrow">2 · Tarih</span>
         <span class="f-label" id="dates-l">Tarih seç <span class="mini-note" style="font-weight:400">· önümüzdeki 14 gün</span></span>
         <div class="dates" id="dates" role="group" aria-labelledby="dates-l"></div>
       </div>
 
-      <div>
+      <div id="slot-block">
         <span class="f-eyebrow">3 · Saat</span>
         <span class="f-label" id="slots-l">Saat seç</span>
         <button type="button" class="quick-slot" id="quick-slot" hidden aria-label="İlk uygun saati seç"></button>
@@ -2632,6 +2633,48 @@ export const DETAIL_JS = `
     return p + (p.indexOf('?') === -1 ? '?' : '&') + 'XTransformPort=' + encodeURIComponent(GWPORT);
   }
   var $ = function (s) { return document.querySelector(s); };
+
+  // Randevu bölümünün tepesine, sabit başlık payı bırakarak kaydır.
+  // (Success ekranı sayfanın en altında olduğu için doğrudan ona kaydırmak
+  //  sayfayı "en aşağıdan" başlatıyordu.)
+  function scrollToBooking() {
+    var el = document.getElementById('randevu');
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 72;
+    if (y < 0) y = 0;
+    try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, y); }
+  }
+
+  // Az önce alınan saati anında "dolu" göster (üstü çizili).
+  function markSlotTaken(t) {
+    if (!t || !slotsEl) return;
+    var btns = slotsEl.querySelectorAll('.slot');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].textContent === String(t)) {
+        btns[i].classList.remove('on');
+        btns[i].disabled = true;
+        btns[i].setAttribute('aria-disabled', 'true');
+        btns[i].title = 'Dolu';
+      }
+    }
+  }
+
+  // Başarı ekranı açıksa bekleme listesini otomatik açma (kafa karıştırıyor).
+  function bookingComplete() {
+    var s = document.getElementById('success');
+    return !!(s && !s.hidden);
+  }
+
+  // Başarıda hizmet/tarih/saat bloklarını gizle: onay kartı kartın tepesinde
+  // görünsün (sayfa en alta kaymasın). "Yeni randevu"da geri açılır.
+  function setFlowHidden(h) {
+    ['service-block', 'staff-field', 'date-block', 'slot-block'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (h) el.hidden = true;
+      else if (id !== 'staff-field') el.hidden = false;
+    });
+  }
   var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
   // 🔁 Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
@@ -2925,7 +2968,7 @@ export const DETAIL_JS = `
     if (!state.serviceId || !state.date) return;
     slotsEl.innerHTML = '<div class="slotload"><span class="spin dark"></span> Uygun saatler yükleniyor…</div>';
     var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
-    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ), { headers: { accept: 'application/json' } })
+    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ), { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) {
@@ -2945,7 +2988,7 @@ export const DETAIL_JS = `
   function renderSlots(slots) {
     if (!slots.length) {
       slotsEl.innerHTML = '<p class="hint">Bu tarihte saat aralığı bulunamadı — işletme kapalı olabilir, başka bir gün dene.</p>';
-      openWaitlist(true); // ⏳ slot yok — bekleme listesi alternatifini göster
+      if (!bookingComplete()) openWaitlist(true); // slot yok alternatifi
       updateSummary();
       return;
     }
@@ -2979,7 +3022,7 @@ export const DETAIL_JS = `
       p.className = 'hint';
       p.textContent = 'Bu günün tüm saatleri dolu — lütfen başka bir tarih seç.';
       slotsEl.appendChild(p);
-      openWaitlist(true); // ⏳ tüm saatler dolu — bekleme listesi alternatifini göster
+      if (!bookingComplete()) openWaitlist(true); // tüm saatler dolu alternatifi
     }
     updateSummary();
   }
@@ -3052,7 +3095,7 @@ export const DETAIL_JS = `
     b.addEventListener('click', function () {
       selSvc.value = b.getAttribute('data-svc');
       selSvc.dispatchEvent(new Event('change'));
-      document.getElementById('randevu').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToBooking();
       toast('Hizmet seçildi — tarih ve saat seç.', 'ok');
     });
   });
@@ -3191,9 +3234,12 @@ export const DETAIL_JS = `
     form.hidden = true;
     sumEl.hidden = true;
     if (stepsEl) stepsEl.hidden = true;
+    setFlowHidden(true);
     burstConfetti();
     successEl.hidden = false;
-    successEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Dolan saati anında işaretle (blok gizli; "Yeni randevu"da sunucudan tazelenir)
+    markSlotTaken(d.time);
+    scrollToBooking();
     toast('Randevun oluşturuldu!', 'ok');
   }
 
@@ -3203,6 +3249,8 @@ export const DETAIL_JS = `
     successEl.hidden = true;
     form.hidden = false;
     if (stepsEl) stepsEl.hidden = false;
+    setFlowHidden(false);
+    try { fillStaff(); } catch (_) {}
     var cf = document.getElementById('confetti');
     if (cf) cf.innerHTML = '';
     $('#f-name').value = '';
@@ -3212,7 +3260,7 @@ export const DETAIL_JS = `
     state.time = null;
     loadSlots();
     updateSummary();
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToBooking();
   });
 
   if (SVCS.length) {
@@ -3223,7 +3271,7 @@ export const DETAIL_JS = `
       var rs = svcById(state.serviceId) || {};
       slotsEl.innerHTML = '<p class="hint">Tekrar planlama: <b>' + esc(rs.name || 'Hizmet') + '</b> seçili — tarih ve saat seç.</p>';
       var replanTarget = document.getElementById('randevu');
-      if (replanTarget) replanTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToBooking();
       toast('Tekrar planlama — hizmet hazır: ' + (rs.name || '') + '. Tarih ve saat seç.', 'ok');
     } else {
       loadSlots();
