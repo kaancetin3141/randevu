@@ -219,6 +219,13 @@ header.top{
   text-decoration:none;min-height:44px;padding:4px 2px;
 }
 .btn-link:hover,.link-more:hover{color:var(--blue-h)}
+/* "Konumuma göre en yakını bul" — beyaz kapsül buton, hero CTA'larından biraz aşağıda */
+#geo-btn{
+  margin-top:14px;background:#fff;border:1px solid var(--hair);border-radius:980px;
+  padding:10px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.06);
+}
+#geo-btn:hover{background:#fff;border-color:var(--hair-strong);color:var(--blue-h)}
+#geo-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .btn-link svg,.link-more svg{transition:transform .2s var(--ease)}
 .btn-link:hover svg,.link-more:hover svg{transform:translateX(3px)}
 .chev{flex:none}
@@ -1468,6 +1475,12 @@ export function detailPage(a: {
       currency: s.currency,
       category: s.category,
     })),
+    staff: staff.map((st) => ({
+      id: st.id,
+      name: st.name,
+      title: st.title,
+      serviceIds: Array.isArray(st.serviceIds) ? st.serviceIds : [],
+    })),
     cfg: { homeUrl: a.homeUrl },
   });
 
@@ -1637,6 +1650,12 @@ export function detailPage(a: {
         <select id="f-service"></select>
       </div>
 
+      <div class="field" id="staff-field" hidden>
+        <span class="f-eyebrow">Personel</span>
+        <label class="f-label" for="f-staff">Kiminle? <span class="mini-note" style="font-weight:400">· opsiyonel</span></label>
+        <select id="f-staff"></select>
+      </div>
+
       <div>
         <span class="f-eyebrow">2 · Tarih</span>
         <span class="f-label" id="dates-l">Tarih seç <span class="mini-note" style="font-weight:400">· önümüzdeki 14 gün</span></span>
@@ -1692,8 +1711,9 @@ export function detailPage(a: {
           <div class="sumrow" style="--i:2"><span class="k">Tarih &amp; Saat</span><span class="v" id="s-when"></span></div>
           <div class="sumrow" style="--i:3"><span class="k">Ad</span><span class="v" id="s-name"></span></div>
           <div class="sumrow" style="--i:4"><span class="k">Telefon</span><span class="v" id="s-phone"></span></div>
-          <div class="sumrow" style="--i:5" id="s-price-row" hidden><span class="k">Fiyat</span><span class="v" id="s-price"></span></div>
-          <div class="sumrow" style="--i:6" id="s-code-row" hidden><span class="k">Randevu No</span><span class="v" id="s-code"></span></div>
+          <div class="sumrow" style="--i:5" id="s-staff-row" hidden><span class="k">Personel</span><span class="v" id="s-staff"></span></div>
+          <div class="sumrow" style="--i:6" id="s-price-row" hidden><span class="k">Fiyat</span><span class="v" id="s-price"></span></div>
+          <div class="sumrow" style="--i:7" id="s-code-row" hidden><span class="k">Randevu No</span><span class="v" id="s-code"></span></div>
         </div>
         <p class="mini-note" id="s-pending-note" hidden>Randevun işletme onayı bekliyor — onaylandığında bilgilendirilirsin.</p>
         <div class="s-actions">
@@ -2292,7 +2312,7 @@ export const HOME_JS = `
     if (state.type) params.set('type', state.type);
     if (state.city) params.set('city', state.city);
     var qs = params.toString();
-    fetch(gwq('/api/businesses' + (qs ? '?' + qs : '')), { headers: { accept: 'application/json' } })
+    fetch(gwq('/api/businesses' + (qs ? '?' + qs : '')), { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) {
@@ -2316,6 +2336,37 @@ export const HOME_JS = `
         if (rb2) rb2.addEventListener('click', load);
       });
   }
+
+  // Sekmeye dönüldüğünde listeyi sessizce tazele: CRM'de pasife alınan işletme,
+  // sayfa açık kalsa bile 15 sn içinde listeden düşsün (60 sn sunucu önbelleği
+  // 10 sn'ye indirildi; burada da tarayıcı önbelleği atlanır).
+  var lastQuiet = 0, quieting = false;
+  function refreshQuiet() {
+    if (quieting || document.hidden) return;
+    var now = Date.now();
+    if (now - lastQuiet < 15000) return;
+    lastQuiet = now;
+    quieting = true;
+    var ps = new URLSearchParams();
+    if (state.q) ps.set('q', state.q);
+    if (state.type) ps.set('type', state.type);
+    if (state.city) ps.set('city', state.city);
+    var qs = ps.toString();
+    fetch(gwq('/api/businesses' + (qs ? '?' + qs : '')), { headers: { accept: 'application/json' }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        lastItems = j.items || [];
+        fillCities(j.cities || []);
+        countEl.textContent = lastItems.length + ' işletme listeleniyor' + (state.q || state.type || state.city ? ' (filtreli)' : '');
+        render(lastItems);
+        updateMap(lastItems);
+      })
+      .catch(function () {})
+      .finally(function () { quieting = false; });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshQuiet(); });
+  window.addEventListener('focus', refreshQuiet);
 
   // ---- arama (debounce)
   var qTimer = null;
@@ -2424,7 +2475,7 @@ export const DETAIL_JS = `
   var dataEl = document.getElementById('page-data');
   if (!dataEl) return;
   var D = JSON.parse(dataEl.textContent);
-  var P = D.provider, SVCS = D.services, CFG = D.cfg;
+  var P = D.provider, SVCS = D.services, CFG = D.cfg, STAFF = D.staff || [];
   // Gateway (XTransformPort) uyumu: göreli API çağrılarına param ekle
   var GWPORT = new URLSearchParams(location.search).get('XTransformPort');
   function gwq(p) {
@@ -2432,7 +2483,7 @@ export const DETAIL_JS = `
     return p + (p.indexOf('?') === -1 ? '?' : '&') + 'XTransformPort=' + encodeURIComponent(GWPORT);
   }
   var $ = function (s) { return document.querySelector(s); };
-  var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null };
+  var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
   // 🔁 Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
   var URLP = new URLSearchParams(location.search);
@@ -2625,6 +2676,46 @@ export const DETAIL_JS = `
     if (isReplan && state.serviceId !== replanSvc) isReplan = false; // geçersiz hizmet → normal akış
   }
 
+  // ---- personel seçimi: yalnızca seçilen hizmeti VEREBİLEN aktif personel
+  // listelenir (sunucu, hizmet-personel bağı olmayan personeli reddediyor).
+  var selStaff = document.getElementById('f-staff');
+  var staffField = document.getElementById('staff-field');
+  function staffForService(svcId) {
+    if (!svcId) return [];
+    return STAFF.filter(function (st) {
+      var ids = st.serviceIds || [];
+      return ids.indexOf(svcId) !== -1;
+    });
+  }
+  function fillStaff() {
+    if (!selStaff || !staffField) return;
+    var list = staffForService(state.serviceId);
+    if (!list.length) {
+      staffField.hidden = true;
+      state.staffId = 'any';
+      selStaff.innerHTML = '';
+      return;
+    }
+    selStaff.innerHTML = '<option value="any">Fark etmez — ilk uygun personel</option>' +
+      list.map(function (st) {
+        var lbl = st.name + (st.title ? ' · ' + st.title : '');
+        return '<option value="' + esc(st.id) + '">' + esc(lbl) + '</option>';
+      }).join('');
+    staffField.hidden = false;
+    var keep = list.some(function (s) { return s.id === state.staffId; });
+    state.staffId = list.length === 1 ? list[0].id : (keep ? state.staffId : 'any');
+    selStaff.value = state.staffId;
+  }
+  if (selStaff) {
+    selStaff.addEventListener('change', function () {
+      state.staffId = selStaff.value || 'any';
+      state.time = null;
+      updateSummary();
+      loadSlots();
+    });
+  }
+  fillStaff();
+
   // ---- 14 günlük tarih gridı
   function buildDates() {
     var today = new Date();
@@ -2684,7 +2775,8 @@ export const DETAIL_JS = `
     closeWaitlist(); // ⏳ yeni yükleme — otomatik açılan bekleme bölümünü kapat
     if (!state.serviceId || !state.date) return;
     slotsEl.innerHTML = '<div class="slotload"><span class="spin dark"></span> Uygun saatler yükleniyor…</div>';
-    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId)), { headers: { accept: 'application/json' } })
+    var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
+    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ), { headers: { accept: 'application/json' } })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) {
@@ -2774,7 +2866,13 @@ export const DETAIL_JS = `
     }
     updateSteps();
     if (!s || !state.date || !state.time) { sumEl.hidden = true; return; }
-    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">✓</span><span><b>' + esc(s.name) + '</b> · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
+    var stName = '';
+    if (state.staffId && state.staffId !== 'any') {
+      for (var i = 0; i < STAFF.length; i++) {
+        if (STAFF[i].id === state.staffId) { stName = STAFF[i].name; break; }
+      }
+    }
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">✓</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
     if (sumEl.hidden) {
       sumEl.classList.remove('show');
       void sumEl.offsetWidth;
@@ -2795,6 +2893,7 @@ export const DETAIL_JS = `
   selSvc.addEventListener('change', function () {
     state.serviceId = selSvc.value;
     state.time = null;
+    fillStaff();
     updateSummary();
     loadSlots();
   });
@@ -2841,7 +2940,7 @@ export const DETAIL_JS = `
       body: JSON.stringify({
         providerSlug: P.slug,
         serviceId: state.serviceId,
-        staffId: null,
+        staffId: state.staffId && state.staffId !== 'any' ? state.staffId : null,
         date: state.date,
         time: state.time,
         customerName: name,
@@ -2892,6 +2991,15 @@ export const DETAIL_JS = `
     $('#s-when').textContent = (d.date || '') + ' ' + (d.time || '');
     $('#s-name').textContent = d.customerName || '';
     $('#s-phone').textContent = d.customerPhone || '';
+    var staffRow = document.getElementById('s-staff-row');
+    if (staffRow) {
+      if (d.staffName) {
+        document.getElementById('s-staff').textContent = d.staffName;
+        staffRow.hidden = false;
+      } else {
+        staffRow.hidden = true;
+      }
+    }
     if (typeof d.price === 'number') {
       $('#s-price').textContent = fmtPrice(d.price, d.currency);
       $('#s-price-row').hidden = false;

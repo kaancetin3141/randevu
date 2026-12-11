@@ -137,7 +137,8 @@ async function getBusinesses(): Promise<Json[]> {
     throw new UpstreamError('İşletme listesi şu anda alınamıyor — ana uygulama yanıt vermiyor olabilir. Birkaç saniye sonra tekrar dene.');
   }
   const items = (r.data.items as Json[]).map(normBiz);
-  cacheSet('businesses', { items }, 60_000);
+  // 10 sn: işletme pasife alındığında liste hızla güncellensin (eskiden 60 sn).
+  cacheSet('businesses', { items }, 10_000);
   return items;
 }
 
@@ -174,7 +175,15 @@ function rankSuggestions(items: Json[], q: string, excludeSlug?: string, limit =
 // ---------------------------------------------------------------- yanıtlar
 
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      // Liste/detay uçları dinamik: pasife alınan işletme tarayıcı önbelleğinden
+      // geri gelmemeli.
+      'cache-control': 'no-store',
+    },
+  });
 
 // ---- Sandbox gateway desteği (?XTransformPort=)
 // Önizleme gateway'i sayfayı tek dış port üzerinden ?XTransformPort=<port> ile açar.
@@ -224,7 +233,14 @@ const GATEWAY_SHIM_JS = `<script>
 </script>`;
 
 const htmlRes = (body: string, status = 200) =>
-  new Response(body.replace('</head>', GATEWAY_SHIM_JS + '</head>'), { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  new Response(body.replace('</head>', GATEWAY_SHIM_JS + '</head>'), {
+    status,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      // HTML her istekte tazelenmeli: işletme pasife alınınca 404 hemen görünsün
+      'cache-control': 'no-store',
+    },
+  });
 
 const assetRes = (body: string, type: string) =>
   new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'public, max-age=300' } });
