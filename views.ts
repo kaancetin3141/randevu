@@ -1788,11 +1788,9 @@ export function notFoundPage(
         const meta = typeMeta(String(b.type || ''));
         const loc = [b.district, b.city].filter(Boolean).join(' · ');
         const svcChip = b._svcMatch ? `<span class="nf-svc">${esc(b._svcMatch)} hizmeti var</span>` : '';
-        const href = baseDomain
-          ? `https://${esc(b.slug)}.${esc(baseDomain)}`
-          : gwPort
-            ? `/isletme/${encodeURIComponent(String(b.slug))}?XTransformPort=${encodeURIComponent(gwPort)}`
-            : `/isletme/${encodeURIComponent(String(b.slug))}`;
+        const href = gwPort
+          ? `/isletme/${encodeURIComponent(String(b.slug))}?XTransformPort=${encodeURIComponent(gwPort)}`
+          : `/isletme/${encodeURIComponent(String(b.slug))}`;
         return `<a class="nf-item" href="${href}">
       <span class="nf-ic" aria-hidden="true">${icon(meta.icon, 20)}</span>
       <span style="min-width:0"><span class="nf-nm">${esc(b.name)}</span>${svcChip}${loc ? `<span class="nf-loc" style="display:block">${esc(loc)}</span>` : ''}</span>
@@ -2202,14 +2200,10 @@ export const HOME_JS = `
   }
 
   function bizHref(slug) {
-    var bd = CFG.baseDomain || '';
-    var host = (typeof location !== 'undefined' && location.hostname) || '';
-    // Gerçek subdomain dağıtımında (host = apex veya *.baseDomain) absolute link;
-    // gateway/önizleme ortamında (host ≠ baseDomain) relative kal — yoksa
-    // sandbox/preview'da çözülemeyen https://<slug>.<bd> linkleri oluşur.
-    if (bd && (host === bd || host.indexOf('.' + bd) !== -1)) {
-      return 'https://' + slug + '.' + bd;
-    }
+    // Alt alan adı bağlantısı KULLANILMAZ: sertifika yalnız tek tek adları
+    // kapsıyor (wildcard yok, DNS-01 gerekir), bu yüzden https://<slug>.<bd>
+    // müşteride SEC_E_WRONG_PRINCIPAL veriyor ve randevu akışı kırılıyordu.
+    // Tüm işletmeler aynı kökende /isletme/<slug> altında açılır.
     return gwq('/isletme/' + encodeURIComponent(slug));
   }
 
@@ -3466,14 +3460,7 @@ export const MEMBER_JS = `
   }
 
   function bizHref(slug) {
-    var base = (document.getElementById('page-cfg') || {}).textContent;
-    var bd = '';
-    try { bd = base ? (JSON.parse(base).baseDomain || '') : ''; } catch (_) {}
-    var host = location.hostname || '';
-    // absolute yalnız gerçek subdomain dağıtımında; gateway/önizlemede relative
-    if (bd && (host === bd || host.indexOf('.' + bd) !== -1)) {
-      return 'https://' + slug + '.' + bd;
-    }
+    // bkz. HOME_JS bizHref: wildcard sertifika yok → alt alan adı linki kırılır.
     return gwq('/isletme/' + encodeURIComponent(slug));
   }
 
