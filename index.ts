@@ -443,21 +443,28 @@ Bun.serve({
         const slug = safeDecode(mSlots[1]);
         const date = url.searchParams.get('date') || '';
         const serviceId = url.searchParams.get('serviceId') || '';
+        const staffId = url.searchParams.get('staffId') || 'any';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: 'Geçerli bir tarih gerekli (YYYY-MM-DD).' }, 400);
         if (!serviceId) return json({ error: 'Hizmet (serviceId) gerekli.' }, 400);
-        const key = `slots:${slug}:${date}:${serviceId}`;
+        // staffId önbellek anahtarında OLMALI: aksi halde personel seçimi
+        // "fark etmez" sonucunu (tüm saatler boş) gösteriyordu.
+        const key = `slots:${slug}:${date}:${serviceId}:${staffId}`;
         const hit = cacheGet(key);
         if (hit) return json(hit);
+        const staffParam = staffId && staffId !== 'any' ? `&staffId=${encodeURIComponent(staffId)}` : '';
         const r = await upstream(
-          `/api/public/providers/${encodeURIComponent(slug)}/availability?date=${encodeURIComponent(date)}&serviceId=${encodeURIComponent(serviceId)}`
+          `/api/public/providers/${encodeURIComponent(slug)}/availability?date=${encodeURIComponent(date)}&serviceId=${encodeURIComponent(serviceId)}${staffParam}`
         );
         if (r.status === 404) return json({ error: 'İşletme bulunamadı.' }, 404);
         if (!r.ok || !r.data) return json({ error: 'Uygun saatler şu anda alınamıyor. Birazdan tekrar dene.' }, 502);
         const out = {
           date,
           serviceId,
+          staffId,
           workingHours: r.data.workingHours ?? null,
           slots: Array.isArray(r.data.slots) ? r.data.slots : [],
+          // Personel hizmeti veremiyorsa / izinliyse sebep (UI'da gösterilir)
+          reason: typeof r.data.reason === 'string' ? r.data.reason : null,
           // hızlı seçim: ilk uygun saat ("İlk uygun saat" butonu bunu kullanır)
           nextAvailable: typeof r.data.nextAvailable === 'string' ? r.data.nextAvailable : null,
           nextAvailableLabel: typeof r.data.nextAvailableLabel === 'string' ? r.data.nextAvailableLabel : null,

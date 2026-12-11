@@ -2992,6 +2992,10 @@ export const DETAIL_JS = `
           slotsEl.innerHTML = '<p class="hint">İşletme bu gün kapalı — başka bir tarih seç.</p>';
           return;
         }
+        if (x.j && x.j.reason && (!x.j.slots || !x.j.slots.length)) {
+          slotsEl.innerHTML = '<p class="hint">' + esc(x.j.reason) + '</p>';
+          return;
+        }
         renderSlots(x.j.slots || []);
         setQuick(x.j.nextAvailable, x.j.nextAvailableLabel);
       })
