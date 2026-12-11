@@ -2675,6 +2675,19 @@ export const DETAIL_JS = `
       else if (id !== 'staff-field') el.hidden = false;
     });
   }
+
+  // İşletme sayfası en üstten açılsın: bfcache / scroll restoration yüzünden
+  // önceki oturumun en alt konumu geri gelmesin. Hash (#randevu) varsa dokunma.
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (_) {}
+  function goTopIfNoHash() {
+    if (!location.hash) { try { window.scrollTo(0, 0); } catch (_) {} }
+  }
+  goTopIfNoHash();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) goTopIfNoHash(); });
+  // "#randevu" linkleri: tarayıcı en alta zıplamasın, kart tepesine kaydır
+  document.querySelectorAll('a[href="#randevu"]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); scrollToBooking(); });
+  });
   var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
   // 🔁 Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
@@ -2975,6 +2988,10 @@ export const DETAIL_JS = `
           slotsEl.innerHTML = '<p class="hint err-txt">' + esc(x.j && x.j.error ? x.j.error : 'Saatler yüklenemedi.') + '</p>';
           return;
         }
+        if (x.j && x.j.workingHours && x.j.workingHours.closed) {
+          slotsEl.innerHTML = '<p class="hint">İşletme bu gün kapalı — başka bir tarih seç.</p>';
+          return;
+        }
         renderSlots(x.j.slots || []);
         setQuick(x.j.nextAvailable, x.j.nextAvailableLabel);
       })
@@ -2985,9 +3002,16 @@ export const DETAIL_JS = `
       });
   }
 
+  function slotEmptyHint() {
+    if (state.staffId && state.staffId !== 'any') {
+      return 'Seçilen personel bu tarihte uygun değil (izinli olabilir). “Fark etmez” seçebilir veya başka bir tarih deneyebilirsin.';
+    }
+    return 'Bu tarihte uygun saat aralığı yok — işletme kapalı olabilir, başka bir gün dene.';
+  }
+
   function renderSlots(slots) {
     if (!slots.length) {
-      slotsEl.innerHTML = '<p class="hint">Bu tarihte saat aralığı bulunamadı — işletme kapalı olabilir, başka bir gün dene.</p>';
+      slotsEl.innerHTML = '<p class="hint">' + esc(slotEmptyHint()) + '</p>';
       if (!bookingComplete()) openWaitlist(true); // slot yok alternatifi
       updateSummary();
       return;
@@ -3000,6 +3024,7 @@ export const DETAIL_JS = `
       b.className = 'slot';
       b.style.setProperty('--i', String(idx));
       b.textContent = s.time;
+      b.setAttribute('data-time', s.time);
       if (s.available) {
         anyFree = true;
         b.addEventListener('click', function () {
@@ -3020,12 +3045,48 @@ export const DETAIL_JS = `
     if (!anyFree) {
       var p = document.createElement('p');
       p.className = 'hint';
-      p.textContent = 'Bu günün tüm saatleri dolu — lütfen başka bir tarih seç.';
+      p.textContent = slotEmptyHint();
       slotsEl.appendChild(p);
       if (!bookingComplete()) openWaitlist(true); // tüm saatler dolu alternatifi
     }
     updateSummary();
   }
+
+  // Sessiz tazeleme: seçimi bozmadan yalnız "dolu/boş" durumunu günceller.
+  // Başka biri randevu alınca veya personel izni eklenince 15 sn içinde yansır.
+  function refreshSlotsQuiet() {
+    if (!state.serviceId || !state.date) return;
+    if (document.hidden || bookingComplete()) return;
+    if (!form || form.hidden) return;
+    var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
+    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ + '&_=' + Date.now()), { headers: { accept: 'application/json' }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !Array.isArray(j.slots)) return;
+        var map = {};
+        j.slots.forEach(function (s) { map[s.time] = !!s.available; });
+        var btns = slotsEl.querySelectorAll('.slot[data-time]');
+        for (var i = 0; i < btns.length; i++) {
+          var t = btns[i].getAttribute('data-time');
+          if (!(t in map)) continue;
+          if (map[t]) {
+            if (btns[i].disabled) { btns[i].disabled = false; btns[i].title = ''; }
+          } else {
+            btns[i].disabled = true;
+            btns[i].classList.remove('on');
+            btns[i].title = 'Dolu';
+          }
+        }
+        if (state.time && map[state.time] === false) {
+          state.time = null;
+          updateSummary();
+          toast('Seçtiğin saat az önce doldu — lütfen başka bir saat seç.', 'warn');
+        }
+      })
+      .catch(function () {});
+  }
+  setInterval(function () { refreshSlotsQuiet(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshSlotsQuiet(); });
 
   var stepsEl = document.getElementById('bk-steps');
   function fmtDateTr(iso) {
@@ -3150,7 +3211,10 @@ export const DETAIL_JS = `
         if (x.ok && x.j && x.j.success && x.j.data) {
           showSuccess(x.j.data);
         } else {
-          showErr((x.j && x.j.error) || 'Randevu oluşturulamadı — lütfen tekrar dene.');
+          var emsg = (x.j && x.j.error) || 'Randevu oluşturulamadı — lütfen tekrar dene.';
+          showErr(emsg);
+          // İzin/çakışma hatası: saatler değişmiş olabilir, hemen tazele
+          if (/izin|müsait|dolu|çakış|409/i.test(emsg)) loadSlots();
         }
       })
       .catch(function () {

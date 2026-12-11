@@ -462,7 +462,8 @@ Bun.serve({
           nextAvailable: typeof r.data.nextAvailable === 'string' ? r.data.nextAvailable : null,
           nextAvailableLabel: typeof r.data.nextAvailableLabel === 'string' ? r.data.nextAvailableLabel : null,
         };
-        cacheSet(key, out, 10_000);
+        // Kısa ömür: izin/rezervasyon değişiklikleri en geç 2 sn içinde yansısın.
+        cacheSet(key, out, 2_000);
         return json(out);
       }
 
