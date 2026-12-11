@@ -1665,6 +1665,11 @@ export function detailPage(a: {
             <input id="f-phone" name="customerPhone" type="tel" required placeholder="0555 111 22 33" autocomplete="tel" inputmode="tel">
           </div>
           <div class="field">
+            <label class="f-label" for="f-email">E-posta (opsiyonel)</label>
+            <input id="f-email" name="customerEmail" type="email" placeholder="ornek@posta.com" autocomplete="email" inputmode="email">
+            <p class="field-hint" style="margin:6px 0 0;font-size:12px;color:var(--sub)">Verirsen randevu onayı ve hatırlatma e-postası da gönderilir.</p>
+          </div>
+          <div class="field">
             <label class="f-label" for="f-note">Not (opsiyonel)</label>
             <textarea id="f-note" name="customerNote" placeholder="Eklemek istediğin bir şey var mı?"></textarea>
           </div>
@@ -2810,6 +2815,7 @@ export const DETAIL_JS = `
     hideErr();
     var name = $('#f-name').value.trim();
     var phone = $('#f-phone').value.trim();
+    var email = ($('#f-email') ? $('#f-email').value.trim() : '');
     var note = $('#f-note').value.trim();
     var hp = $('#f-web').value; // honeypot — boş kalmalı
 
@@ -2818,6 +2824,7 @@ export const DETAIL_JS = `
     if (!state.time) return showErr('Lütfen bir saat seç.');
     if (name.length < 2) return showErr('Lütfen adını yaz (en az 2 harf).');
     if (phone.replace(/\\D/g, '').length < 10) return showErr('Geçerli bir telefon numarası gir (örn. 0555 111 22 33).');
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return showErr('E-posta adresi geçerli görünmüyor.');
 
     var btn = $('#submit-btn');
     btn.disabled = true;
@@ -2839,7 +2846,7 @@ export const DETAIL_JS = `
         time: state.time,
         customerName: name,
         customerPhone: phone,
-        customerEmail: '',
+        customerEmail: email,
         customerNote: note,
         website: hp,
         memberToken: mtok || undefined
@@ -2943,6 +2950,7 @@ export const DETAIL_JS = `
     if (cf) cf.innerHTML = '';
     $('#f-name').value = '';
     $('#f-phone').value = '';
+    if ($('#f-email')) $('#f-email').value = '';
     $('#f-note').value = '';
     state.time = null;
     loadSlots();
