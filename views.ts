@@ -696,6 +696,99 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .wl-done h3{font-size:24px;font-weight:600;letter-spacing:-.01em}
 .wl-done .sub{font-size:15px}
 
+/* ═══ Randevu stüdyosu (tur6): görsel panel · adımlar · mikro animasyonlar ═══ */
+.booking{position:relative;margin:0 -22px;padding:6px 22px 0;isolation:isolate}
+.bk-shell{
+  position:relative;display:grid;grid-template-columns:1fr;background:#fff;
+  border:1px solid var(--hair);border-radius:32px;overflow:hidden;
+  box-shadow:0 24px 70px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.03);
+}
+@media(min-width:980px){.bk-shell{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.bk-aside{position:relative;min-height:214px;background:#0b0b0c;isolation:isolate}
+.bk-stick{position:relative;width:100%;min-height:214px;overflow:hidden;display:flex;align-items:flex-end}
+@media(min-width:980px){
+  .bk-shell{overflow:visible}
+  .bk-stick{position:sticky;top:72px;height:calc(100vh - 72px);max-height:100%;min-height:460px}
+  .bk-aside{border-radius:31px 0 0 31px}
+  .bk-shell .book-card{border-radius:0 31px 31px 0}
+}
+.bk-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:.92;transform:scale(1.01);transition:transform 1.4s var(--ease)}
+.bk-aside:hover .bk-img{transform:scale(1.05)}
+.bk-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.02) 38%,rgba(0,0,0,.78) 100%)}
+.bk-aside-in{position:relative;z-index:1;width:100%;padding:24px 24px 22px;color:#fff}
+@media(min-width:980px){.bk-aside-in{padding:40px 38px 36px}}
+.bk-eyebrow{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.bk-title{margin:0;font-size:clamp(23px,2.6vw,34px);font-weight:700;line-height:1.1;letter-spacing:-.025em;max-width:19ch;text-wrap:balance}
+.bk-perks{display:none;list-style:none;margin:22px 0 0;padding:0;gap:10px}
+@media(min-width:980px){.bk-perks{display:grid}}
+.bk-perks li{display:flex;align-items:center;gap:10px;font-size:14px;color:rgba(255,255,255,.88)}
+.bk-perks .pk{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);flex:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.bk-live{display:none;margin-top:24px;max-width:320px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.20);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);gap:2px}
+@media(min-width:980px){.bk-live{display:grid}}
+.bk-live-k{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.66)}
+.bk-live-svc{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-live-when{font-size:12.5px;color:rgba(255,255,255,.82);font-variant-numeric:tabular-nums}
+/* görsel üzerinde yüzen arayüz kartları (tamamen dekoratif) */
+.bk-float{
+  position:absolute;z-index:1;right:26px;top:26px;display:none;align-items:center;gap:8px;
+  background:rgba(255,255,255,.88);border-radius:14px;padding:10px 13px;
+  box-shadow:0 14px 34px rgba(0,0,0,.24);font-size:12.5px;font-weight:600;color:var(--ink);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  animation:bkFloat 5.5s ease-in-out infinite alternate;
+}
+.bk-float+.bk-float{top:22px;right:auto;left:26px;bottom:auto;animation-delay:-2.2s}
+@media(min-width:980px){.bk-float{display:flex}}
+@keyframes bkFloat{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+.bk-float .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 4px rgba(52,168,83,.16)}
+.bk-float .cal-ic{color:var(--blue);display:inline-flex}
+.bk-shell .book-card{border:0;border-radius:0;box-shadow:none;background:#fff}
+@media(min-width:980px){.bk-shell .book-card{padding:42px 44px 38px}}
+/* adım göstergesi */
+.steps{display:flex;align-items:flex-start;margin:0 0 8px;padding:0;list-style:none}
+.steps li{position:relative;flex:1;display:grid;justify-items:center;gap:7px;font-size:11px;font-weight:500;color:var(--sub);letter-spacing:.01em}
+.steps li::before{content:"";position:absolute;top:13px;left:50%;width:100%;height:2px;background:var(--hair-strong);transition:background .45s var(--ease)}
+.steps li:last-child::before{display:none}
+.steps li.done::before{background:var(--blue)}
+.st-dot{
+  position:relative;z-index:1;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  background:#fff;border:2px solid var(--hair-strong);font-size:12px;font-weight:600;color:var(--sub);
+  transition:transform .35s var(--ease),background .35s var(--ease),border-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease);
+}
+.steps li.on .st-dot{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 6px rgba(0,113,227,.14);transform:scale(1.08)}
+.steps li.done .st-dot{background:var(--ink);border-color:var(--ink);color:#fff}
+.steps li.on,.steps li.done{color:var(--ink)}
+@media(max-width:600px){.st-lbl{display:none}.steps{margin-bottom:2px}}
+/* bölüm görünür olunca tarih/saat düğmeleri kademeli belirir */
+html.js .booking.reveal.in .date-btn,html.js .booking.reveal.in .slot{animation:slotIn .45s var(--ease) both;animation-delay:calc(var(--i,0)*24ms)}
+@keyframes slotIn{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
+html.js .slot.on{animation:slotPop .32s var(--ease)}
+@keyframes slotPop{0%{transform:scale(.94)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+/* seçim özeti */
+.sum-check{
+  display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+  background:rgba(52,168,83,.14);color:#1e7e34;font-size:12px;font-weight:700;flex:none;
+}
+@keyframes sumIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sumline.show{animation:sumIn .42s var(--ease)}
+/* başarı ekranı: konfeti + yaylanan onay işareti */
+.success{position:relative;overflow:hidden}
+.confetti{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.confetti i{
+  position:absolute;top:-16px;left:var(--x,50%);width:8px;height:13px;border-radius:2px;
+  background:var(--c,#0071e3);opacity:0;transform:rotate(var(--r,0deg));
+  animation:confettiFall var(--d,1.8s) var(--delay,0s) cubic-bezier(.2,.6,.4,1) forwards;
+}
+@keyframes confettiFall{
+  0%{opacity:0;transform:translateY(-10px) rotate(var(--r,0deg))}
+  12%{opacity:1}
+  100%{opacity:0;transform:translateY(340px) rotate(calc(var(--r,0deg) + 520deg))}
+}
+html.js .success:not([hidden]) .okmark{animation:popIn .55s var(--ease) both}
+@keyframes popIn{0%{transform:scale(.35);opacity:0}62%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+html.js .success:not([hidden]) .sumrow{animation:rowIn .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+@keyframes rowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html.js .success:not([hidden]) .okmark,html.js .success:not([hidden]) .sumcard,html.js .success:not([hidden]) h2,html.js .success:not([hidden]) .sub,html.js .success:not([hidden]) .s-actions{position:relative;z-index:1}
+
 /* ═══ Sticky mobil CTA (≤760px; embed'de yok) ═══ */
 .mcta{
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:80;gap:10px;
@@ -902,6 +995,9 @@ body.embed .dwrap{padding-top:0;gap:34px}
 body.embed .bhero{margin:0 -12px;min-height:220px;border-radius:0}
 body.embed .bhead{padding:24px 0 4px}
 body.embed .mcta{display:none !important}
+body.embed .booking{margin:0;padding:0}
+body.embed .bk-shell{border:0;border-radius:0;box-shadow:none}
+body.embed .bk-aside{display:none}
 body.embed .book-card{padding:22px 18px 20px}
 body.embed .hero-shot-fade{display:none}
 body.embed .hero-shot-media{aspect-ratio:4/3}
@@ -1502,8 +1598,38 @@ export function detailPage(a: {
 
     ${
       nSvc
-        ? `<section class="book-card reveal" id="randevu" aria-labelledby="book-h">
+        ? `<section class="booking reveal" id="randevu" aria-labelledby="book-h">
+  <div class="bk-shell">
+    <aside class="bk-aside" aria-label="Randevu">
+      <div class="bk-stick">
+      <img class="bk-img" src="${esc(assetUrl('/assets/img/cover-salon.jpg', a.gwPort))}" alt="" loading="lazy" onerror="this.remove()">
+      <span class="bk-veil" aria-hidden="true"></span>
+      <span class="bk-float" aria-hidden="true"><span class="dot"></span> Anında onay</span>
+      <span class="bk-float" aria-hidden="true"><span class="cal-ic">${icon('cal', 15)}</span> Boş saatler canlı</span>
+      <div class="bk-aside-in">
+        <p class="bk-eyebrow">GNC Randevu</p>
+        <p class="bk-title">Birkaç dokunuşta randevun hazır.</p>
+        <ul class="bk-perks">
+          <li><span class="pk">${icon('check', 14)}</span> Ücretsiz iptal · dilediğin an</li>
+          <li><span class="pk">${icon('clock', 14)}</span> Gerçek zamanlı boş saatler</li>
+          <li><span class="pk">${icon('wa', 14)}</span> WhatsApp ile hatırlatma</li>
+        </ul>
+        <div class="bk-live" id="bk-live" hidden>
+          <span class="bk-live-k">Seçimin</span>
+          <span class="bk-live-svc" id="bk-live-svc"></span>
+          <span class="bk-live-when" id="bk-live-when"></span>
+        </div>
+      </div>
+      </div>
+    </aside>
+    <div class="book-card">
       <h2 class="section-title" id="book-h">Randevu Al</h2>
+      <ol class="steps" id="bk-steps" aria-label="Randevu adımları">
+        <li data-step="1" class="on"><span class="st-dot">1</span><span class="st-lbl">Hizmet</span></li>
+        <li data-step="2"><span class="st-dot">2</span><span class="st-lbl">Tarih</span></li>
+        <li data-step="3"><span class="st-dot">3</span><span class="st-lbl">Saat</span></li>
+        <li data-step="4"><span class="st-dot">4</span><span class="st-lbl">Bilgiler</span></li>
+      </ol>
 
       <div class="field">
         <span class="f-eyebrow">1 · Hizmet</span>
@@ -1551,17 +1677,18 @@ export function detailPage(a: {
       </form>
 
       <div class="success" id="success" hidden>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
         <span class="okmark" aria-hidden="true">${icon('check', 30)}</span>
         <h2>Randevun oluşturuldu.</h2>
         <p class="sub">İşletme randevunu aldı — durum: <b id="s-status">—</b></p>
         <div class="sumcard">
-          <div class="sumrow"><span class="k">İşletme</span><span class="v" id="s-biz"></span></div>
-          <div class="sumrow"><span class="k">Hizmet</span><span class="v" id="s-service"></span></div>
-          <div class="sumrow"><span class="k">Tarih &amp; Saat</span><span class="v" id="s-when"></span></div>
-          <div class="sumrow"><span class="k">Ad</span><span class="v" id="s-name"></span></div>
-          <div class="sumrow"><span class="k">Telefon</span><span class="v" id="s-phone"></span></div>
-          <div class="sumrow" id="s-price-row" hidden><span class="k">Fiyat</span><span class="v" id="s-price"></span></div>
-          <div class="sumrow" id="s-code-row" hidden><span class="k">Randevu No</span><span class="v" id="s-code"></span></div>
+          <div class="sumrow" style="--i:0"><span class="k">İşletme</span><span class="v" id="s-biz"></span></div>
+          <div class="sumrow" style="--i:1"><span class="k">Hizmet</span><span class="v" id="s-service"></span></div>
+          <div class="sumrow" style="--i:2"><span class="k">Tarih &amp; Saat</span><span class="v" id="s-when"></span></div>
+          <div class="sumrow" style="--i:3"><span class="k">Ad</span><span class="v" id="s-name"></span></div>
+          <div class="sumrow" style="--i:4"><span class="k">Telefon</span><span class="v" id="s-phone"></span></div>
+          <div class="sumrow" style="--i:5" id="s-price-row" hidden><span class="k">Fiyat</span><span class="v" id="s-price"></span></div>
+          <div class="sumrow" style="--i:6" id="s-code-row" hidden><span class="k">Randevu No</span><span class="v" id="s-code"></span></div>
         </div>
         <p class="mini-note" id="s-pending-note" hidden>Randevun işletme onayı bekliyor — onaylandığında bilgilendirilirsin.</p>
         <div class="s-actions">
@@ -1612,7 +1739,10 @@ export function detailPage(a: {
           <p class="mini-note" style="text-align:center">Durumunu <a href="${esc(memberHref(a.gwPort))}">Bekleme Durumum</a> sorgusuyla takip edebilirsin.</p>
         </div>
       </div>
-    </section>`
+    </div>
+    </div>
+  </div>
+</section>`
         : ''
     }
   </div>
@@ -2507,7 +2637,7 @@ export const DETAIL_JS = `
       if (i === 0) firstIso = iso;
       // tekrar planlamada tarih otomatik seçilmez — kullanıcı seçer
       var on = (!isReplan && i === 0);
-      html += '<button type="button" class="date-btn' + (on ? ' on' : '') + '" data-date="' + iso + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      html += '<button type="button" class="date-btn' + (on ? ' on' : '') + '" style="--i:' + i + '" data-date="' + iso + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         '<span class="dw">' + DAYS_TR[d.getDay()] + '</span><span class="dn">' + d.getDate() + ' ' + MON_TR[d.getMonth()] + '</span></button>';
     }
     datesEl.innerHTML = html;
@@ -2520,6 +2650,7 @@ export const DETAIL_JS = `
       b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
       state.date = b.getAttribute('data-date');
       state.time = null;
+      updateSummary();
       loadSlots();
     });
   }
@@ -2580,10 +2711,11 @@ export const DETAIL_JS = `
     }
     slotsEl.innerHTML = '';
     var anyFree = false;
-    slots.forEach(function (s) {
+    slots.forEach(function (s, idx) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'slot';
+      b.style.setProperty('--i', String(idx));
       b.textContent = s.time;
       if (s.available) {
         anyFree = true;
@@ -2612,11 +2744,43 @@ export const DETAIL_JS = `
     updateSummary();
   }
 
+  var stepsEl = document.getElementById('bk-steps');
+  function fmtDateTr(iso) {
+    var q = String(iso || '').split('-');
+    return q.length === 3 ? (q[2] + '.' + q[1] + '.' + q[0]) : '';
+  }
+  // 1 Hizmet → 2 Tarih → 3 Saat → 4 Bilgiler: seçime göre dolar
+  function updateSteps() {
+    if (!stepsEl) return;
+    var cur = state.time ? 4 : (state.date ? 3 : 2);
+    for (var i = 0; i < stepsEl.children.length; i++) {
+      var n = i + 1;
+      stepsEl.children[i].className = n < cur ? 'done' : (n === cur ? 'on' : '');
+    }
+  }
   function updateSummary() {
     var s = svcById(state.serviceId);
+    // görsel paneldeki canlı seçim kartı (yalnız masaüstünde görünür)
+    var live = document.getElementById('bk-live');
+    if (live) {
+      if (s) {
+        live.hidden = false;
+        var liveSvc = document.getElementById('bk-live-svc');
+        var liveWhen = document.getElementById('bk-live-when');
+        if (liveSvc) liveSvc.textContent = s.name;
+        if (liveWhen) liveWhen.textContent = state.date ? (fmtDateTr(state.date) + (state.time ? ' · ' + state.time : ' · saat seç')) : 'Tarih seç';
+      } else {
+        live.hidden = true;
+      }
+    }
+    updateSteps();
     if (!s || !state.date || !state.time) { sumEl.hidden = true; return; }
-    var dp = state.date.split('-');
-    sumEl.innerHTML = '🧾 <b>' + esc(s.name) + '</b> · ' + esc(dp[2] + '.' + dp[1] + '.' + dp[0]) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '');
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">✓</span><span><b>' + esc(s.name) + '</b> · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
+    if (sumEl.hidden) {
+      sumEl.classList.remove('show');
+      void sumEl.offsetWidth;
+      sumEl.classList.add('show');
+    }
     sumEl.hidden = false;
   }
 
@@ -2632,6 +2796,7 @@ export const DETAIL_JS = `
   selSvc.addEventListener('change', function () {
     state.serviceId = selSvc.value;
     state.time = null;
+    updateSummary();
     loadSlots();
   });
 
@@ -2703,6 +2868,23 @@ export const DETAIL_JS = `
       });
   });
 
+  // onay ekranı: 28 parça konfeti (saf CSS animasyonu; reduced-motion'da global kural kapatır)
+  function burstConfetti() {
+    var box = document.getElementById('confetti');
+    if (!box) return;
+    box.innerHTML = '';
+    var colors = ['#0071e3', '#34a853', '#f56300', '#ffd60a', '#ff375f', '#5e5ce6'];
+    for (var i = 0; i < 28; i++) {
+      var piece = document.createElement('i');
+      piece.style.setProperty('--x', (4 + Math.random() * 92).toFixed(1) + '%');
+      piece.style.setProperty('--c', colors[i % colors.length]);
+      piece.style.setProperty('--d', (1.7 + Math.random() * 1.3).toFixed(2) + 's');
+      piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');
+      piece.style.setProperty('--r', Math.round(Math.random() * 360) + 'deg');
+      box.appendChild(piece);
+    }
+  }
+
   function showSuccess(d) {
     $('#s-biz').textContent = d.providerName || P.name;
     $('#s-service').textContent = d.serviceName || '';
@@ -2750,6 +2932,8 @@ export const DETAIL_JS = `
     }
     form.hidden = true;
     sumEl.hidden = true;
+    if (stepsEl) stepsEl.hidden = true;
+    burstConfetti();
     successEl.hidden = false;
     successEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     toast('Randevun oluşturuldu!', 'ok');
@@ -2760,16 +2944,21 @@ export const DETAIL_JS = `
   if (again) again.addEventListener('click', function () {
     successEl.hidden = true;
     form.hidden = false;
+    if (stepsEl) stepsEl.hidden = false;
+    var cf = document.getElementById('confetti');
+    if (cf) cf.innerHTML = '';
     $('#f-name').value = '';
     $('#f-phone').value = '';
     $('#f-note').value = '';
     state.time = null;
     loadSlots();
+    updateSummary();
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   if (SVCS.length) {
     buildDates();
+    updateSummary();
     if (isReplan) {
       // 🔁 tekrar planlama: saatler henüz yüklenmez (tarih yok) — kullanıcıya rehber göster
       var rs = svcById(state.serviceId) || {};
