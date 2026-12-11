@@ -3397,7 +3397,12 @@ export const DETAIL_JS = `
     if (wd && state.date && !wd.value) wd.value = state.date;
     var wt = document.getElementById('wl-time');
     if (wt && state.time && !wt.value) wt.value = state.time;
-    try { wlBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    // Otomatik açılışta (slot yok / tümü dolu) sayfayı aşağı kaydırma:
+    // işletme sayfası "en alttan açılıyor" şikayetinin nedeni buydu.
+    // Yalnızca kullanıcı "Bekleme listesine gir"e bastığında kaydır.
+    if (!auto) {
+      try { wlBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    }
   }
   function closeWaitlist() {
     if (!wlBox || wlBox.hidden) return;
