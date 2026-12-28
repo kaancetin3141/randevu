@@ -1698,7 +1698,7 @@ export function detailPage(a: {
         <ul class="bk-perks">
           <li><span class="pk">${icon('check', 14)}</span> Ücretsiz iptal · dilediğin an</li>
           <li><span class="pk">${icon('clock', 14)}</span> Gerçek zamanlı boş saatler</li>
-          <li><span class="pk">${icon('wa', 14)}</span> WhatsApp ile hatırlatma</li>
+          <li><span class="pk">${icon('cal', 14)}</span> Takvime ekle, 2 saat önce hatırlatsın</li>
         </ul>
         <div class="bk-live" id="bk-live" hidden>
           <span class="bk-live-k">Seçimin</span>
@@ -2093,12 +2093,12 @@ export function memberPage(baseDomain: string, gwPort?: string | null): string {
       <button type="button" class="rem-row" id="rem-toggle" role="switch" aria-checked="true" aria-describedby="rem-note">
         <span class="rem-ic" aria-hidden="true">${icon('bell', 20)}</span>
         <span class="rem-txt">
-          <b>Hatırlatıcılar</b>
-          <span class="rem-sub" id="rem-state">Açık — randevu saatinden 2 saat önce hatırlatma alınır</span>
+          <b>Takvim hatırlatması</b>
+          <span class="rem-sub" id="rem-state">Açık — takvime eklediğin randevu 2 saat önce hatırlatılır</span>
         </span>
         <span class="rem-sw" aria-hidden="true"><span class="rem-knob"></span></span>
       </button>
-      <p class="rem-note" id="rem-note">Tercihin bu cihazda saklanır. "Takvime ekle" ile indirdiğin takvim dosyasına, açıkken randevu saatinden 2 saat önce çalan bir hatırlatma eklenir.</p>
+      <p class="rem-note" id="rem-note">Hatırlatmayı telefonunun takvimi yapar: her randevu için "Takvime ekle"ye dokunman gerekir. Değişiklik, bundan sonra ekleyeceğin randevularda geçerli olur. Tercihin bu cihazda saklanır.</p>
     </div>
     <div id="appt-list" aria-live="polite"><div class="mem-card" style="text-align:center;color:var(--sub)"><span class="spin dark"></span> Randevuların yükleniyor…</div></div>
 
@@ -3704,8 +3704,8 @@ export const MEMBER_JS = `
     row.setAttribute('aria-checked', String(on));
     var st = document.getElementById('rem-state');
     if (st) st.textContent = on
-      ? 'Açık — randevu saatinden 2 saat önce hatırlatma alınır'
-      : 'Kapalı — hatırlatma alınmaz, istediğin an açabilirsin';
+      ? 'Açık — takvime eklediğin randevu 2 saat önce hatırlatılır'
+      : 'Kapalı — takvime eklediğin randevuda hatırlatma olmaz';
   }
 
   // "📅 Takvime ekle" indirme linki (3002 same-origin proxy'si)
@@ -4064,8 +4064,8 @@ export const MEMBER_JS = `
       setReminders(on);
       renderRemPref();
       toast(on
-        ? 'Hatırlatıcılar açıldı — randevudan 2 saat önce hatırlatma alırsın.'
-        : 'Hatırlatıcılar kapatıldı.', 'ok');
+        ? 'Açıldı — randevunu "Takvime ekle" ile kaydedersen 2 saat önce hatırlatılır.'
+        : 'Takvim hatırlatması kapatıldı.', 'ok');
       if (lastItems.length || loadCancelled().length) renderAppointments(lastItems);
     });
   })();
