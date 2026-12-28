@@ -108,6 +108,26 @@ function cacheDelPrefix(prefix: string) {
 
 class UpstreamError extends Error {}
 
+/**
+ * Ziyaretçi IP'si: nginx gerçek adresi X-Forwarded-For'un SONUNA ekler. İlk elemanı ve
+ * (her nginx ayarı üzerine yazmadığı için) X-Real-IP'i istemci uydurabilir.
+ */
+function visitorIp(req: Request): string {
+  return (
+    (req.headers.get('x-forwarded-for') || '').split(',').pop()!.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'unknown'
+  );
+}
+
+/** CRM'e iletilen başlıklar: üyelik token'ı ve istek sınırı için gerçek ziyaretçi IP'si. */
+function forwardHeaders(req: Request, accept = 'application/json'): Record<string, string> {
+  const headers: Record<string, string> = { accept, 'x-forwarded-for': visitorIp(req) };
+  const auth = req.headers.get('authorization');
+  if (auth) headers['authorization'] = auth;
+  return headers;
+}
+
 async function upstream(path: string, init?: RequestInit & { timeoutMs?: number }) {
   const timeoutMs = init?.timeoutMs ?? 8000;
   const ctrl = new AbortController();
@@ -479,9 +499,7 @@ Bun.serve({
       const mMember = path.match(/^\/api\/member\/(.+)$/);
       if (mMember) {
         const rest = mMember[1].replace(/\/+$/, '');
-        const auth = req.headers.get('authorization');
-        const headers: Record<string, string> = { accept: 'application/json' };
-        if (auth) headers['authorization'] = auth;
+        const headers = forwardHeaders(req);
         if (method === 'GET' || method === 'HEAD') {
           const r = await upstream('/api/public/member/' + rest, { headers });
           if (r.data) return json(r.data, r.ok ? 200 : r.status);
@@ -516,12 +534,9 @@ Bun.serve({
         } catch {
           return json({ error: 'İstek gövdesi okunamadı.' }, 400);
         }
-        const auth = req.headers.get('authorization');
-        const headers: Record<string, string> = { 'content-type': 'application/json' };
-        if (auth) headers['authorization'] = auth;
         const r = await upstream('/api/public/reviews', {
           method: 'POST',
-          headers,
+          headers: { ...forwardHeaders(req), 'content-type': 'application/json' },
           body: JSON.stringify(rbody),
           timeoutMs: 12000,
         });
@@ -549,11 +564,7 @@ Bun.serve({
       // Gerçek istemci IP'si (x-forwarded-for) rate limit için taşınır —
       // aksi halde tüm müşteri sitesi istekleri tek 'unknown' kovasına düşerdi.
       if (path === '/api/waitlist') {
-        const auth = req.headers.get('authorization');
-        const headers: Record<string, string> = { accept: 'application/json' };
-        if (auth) headers['authorization'] = auth;
-        const xff = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
-        if (xff) headers['x-forwarded-for'] = xff;
+        const headers = forwardHeaders(req);
         if (method === 'GET') {
           const qs = url.searchParams.toString();
           const r = await upstream('/api/public/waitlist' + (qs ? '?' + qs : ''), { headers });
@@ -584,9 +595,7 @@ Bun.serve({
       // /api/reviews proxy deseni). Kartlar yalnız aktif damga programı
       // olan işletmeler için döner.
       if (path === '/api/stampcard' && method === 'GET') {
-        const auth = req.headers.get('authorization');
-        const headers: Record<string, string> = { accept: 'application/json' };
-        if (auth) headers['authorization'] = auth;
+        const headers = forwardHeaders(req);
         const r = await upstream('/api/public/stampcard', { headers });
         if (r.data) return json(r.data, r.ok ? 200 : r.status);
         return json({ error: 'Damga kartların şu anda alınamıyor. Birazdan tekrar dene.' }, 502);
@@ -600,16 +609,11 @@ Bun.serve({
       // JSON hataları (400/401/404/409/429) status koduyla iletilir.
       if (path === '/api/appointments/ics' && method === 'GET') {
         const qs = url.searchParams.toString();
-        const fwdHeaders: Record<string, string> = { accept: 'text/calendar, application/json' };
-        const auth = req.headers.get('authorization');
-        if (auth) fwdHeaders['authorization'] = auth;
-        const xff = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
-        if (xff) fwdHeaders['x-forwarded-for'] = xff;
         try {
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 8000);
           const res = await fetch(CRM_BASE + '/api/public/appointments/ics' + (qs ? '?' + qs : ''), {
-            headers: fwdHeaders,
+            headers: forwardHeaders(req, 'text/calendar, application/json'),
             signal: ctrl.signal,
           });
           clearTimeout(timer);
@@ -662,10 +666,7 @@ Bun.serve({
         }
 
         // ---- kötü niyetli / sahte randevu koruması (bellek içi hız sınırı)
-        const ipRaw = String(req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '')
-          .split(',')[0]
-          .trim();
-        const ip = ipRaw || 'unknown';
+        const ip = visitorIp(req);
         const ipCheck = rlHit(rlIpHits, ip, RL_IP_WINDOW, RL_IP_MAX);
         if (!ipCheck.ok) {
           return json(
@@ -697,7 +698,7 @@ Bun.serve({
 
         const r = await upstream('/api/public/appointments', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
           body: JSON.stringify(body),
           timeoutMs: 12000,
         });
