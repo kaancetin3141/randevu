@@ -166,7 +166,7 @@ header.top{
 .nav-links a{font-size:12px;color:rgba(29,29,31,.8);text-decoration:none;white-space:nowrap;transition:color .15s}
 .nav-links a:hover{color:var(--ink)}
 .nav-tools{display:flex;align-items:center;gap:14px;margin-left:auto;flex:none}
-.search{position:relative;width:200px}
+.search{position:relative;width:240px}
 .search input{
   width:100%;height:30px;padding:0 30px;border:none;border-radius:9px;
   background:rgba(29,29,31,.06);font:inherit;font-size:13px;color:var(--ink);
