@@ -710,6 +710,11 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 }
 .slot:hover:not(:disabled){border-color:var(--sub)}
 .slot.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.slot-off{display:block;font-size:11px;font-weight:600;line-height:1.2;color:#1d7a3a}
+.slot.on .slot-off{color:#fff}
+.slot:disabled .slot-off{display:none}
+.deal-list{list-style:none;margin:16px 0 0;padding:14px 18px;border-radius:14px;background:#eef8f1;color:var(--ink);font-size:14px;display:grid;gap:6px}
+.deal-list b{color:#1d7a3a;font-weight:600}
 .slot:disabled{color:#c7c7cc;cursor:not-allowed;border-color:var(--hair);text-decoration:line-through}
 .slotload{grid-column:1/-1;display:flex;gap:10px;align-items:center;color:var(--sub);font-size:15px;padding:8px 0}
 .sumline{
@@ -1393,6 +1398,12 @@ export function detailPage(a: {
   const meta = typeMeta(p.type);
   const wh = (p.workingHours && typeof p.workingHours === 'object') ? p.workingHours : {};
 
+  const deals: Json[] = Array.isArray(p.deals) ? p.deals : [];
+  const dealRows = deals.length
+    ? `<ul class="deal-list" aria-label="Fırsat saatleri"><li><b>Fırsat saatleri</b></li>${DAY_TR.flatMap(([k, label]) =>
+        deals.filter((d) => d.day === k).map((d) => `<li>${label} ${esc(d.start)} – ${esc(d.end)}: <b>%${esc(d.percent)} indirim</b></li>`)
+      ).join('')}</ul>`
+    : '';
   const hoursRows = DAY_TR.map(([k, label]) => {
     const d = wh[k];
     const open = d && !d.closed && d.start && d.end;
@@ -1636,7 +1647,7 @@ export function detailPage(a: {
       <article class="dcard reveal">
         <div class="dbody">
           <h2 class="section-title" style="margin:0">Çalışma Saatleri</h2>
-          <table class="hours" aria-label="Çalışma saatleri">${hoursRows}</table>
+          <table class="hours" aria-label="Çalışma saatleri">${hoursRows}</table>${dealRows}
         </div>
       </article>
       ${mapCard}
@@ -3094,7 +3105,7 @@ export const DETAIL_JS = `
     if (!quickTime) return;
     var btns = slotsEl.querySelectorAll('.slot');
     for (var i = 0; i < btns.length; i++) {
-      if (btns[i].textContent === quickTime && !btns[i].disabled) { btns[i].click(); return; }
+      if (btns[i].getAttribute('data-time') === quickTime && !btns[i].disabled) { btns[i].click(); return; }
     }
     // buton bulunamazsa (nadir) doğrudan seç
     state.time = quickTime;
@@ -3155,6 +3166,13 @@ export const DETAIL_JS = `
       b.className = 'slot';
       b.style.setProperty('--i', String(idx));
       b.textContent = s.time;
+      if (s.available && s.discount > 0) {
+        var off = document.createElement('span');
+        off.className = 'slot-off';
+        off.textContent = '%' + s.discount + ' indirim';
+        b.appendChild(off);
+        b.setAttribute('data-off', String(s.discount));
+      }
       b.setAttribute('data-time', s.time);
       if (s.available) {
         anyFree = true;
@@ -3256,7 +3274,9 @@ export const DETAIL_JS = `
         if (STAFF[i].id === state.staffId) { stName = STAFF[i].name; break; }
       }
     }
-    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
+    var offBtn = slotsEl.querySelector('.slot[data-time="' + state.time + '"]');
+    var off = offBtn ? Number(offBtn.getAttribute('data-off')) || 0 : 0;
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + (off ? '<s>' + esc(fmtPrice(s.price, s.currency)) + '</s> ' + esc(fmtPrice(Math.round(s.price * (1 - off / 100)), s.currency)) + ' (%' + off + ' indirim)' : esc(fmtPrice(s.price, s.currency))) : '') + '</span>';
     if (sumEl.hidden) {
       sumEl.classList.remove('show');
       void sumEl.offsetWidth;
