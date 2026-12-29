@@ -73,6 +73,19 @@ const SVGS: Record<string, string> = {
   wa: '<path d="M11.7 9.3c-.3-.2-1.6-.8-1.8-.9-.2-.1-.4 0-.6.2l-.5.6c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-2.6-2.5c-.1-.2-.1-.4.1-.5l.5-.6c.1-.2.2-.4.1-.6l-.7-1.8c-.1-.3-.4-.4-.7-.3-.6.2-1.2.6-1.5 1.2-.5 1-.3 2.2.3 3.5a10 10 0 0 0 3.5 3.9c1.2.8 2.5 1 3.5.5.6-.3 1-.8 1.2-1.4.1-.3 0-.6-.3-.7Z"/><path d="M8 1.7a6.3 6.3 0 0 0-5.4 9.5L1.7 14.3l3.2-.9A6.3 6.3 0 1 0 8 1.7Z"/>',
 };
 
+/** Dolu yıldız (puanlar). Metin yıldızı yerine çizim: her cihazda aynı görünür. */
+const STAR_SVG =
+  '<svg class="st" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="m8 1.6 2 4 4.4.6-3.2 3.1.8 4.4L8 11.6l-4 2.1.8-4.4L1.6 6.2 6 5.6Z"/></svg>';
+const STAR_OFF_SVG = STAR_SVG.replace('class="st"', 'class="st st-off"');
+const CHECK_SVG =
+  '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.6 3.3 3.1L13 4.6"/></svg>';
+
+/** Kendi çizdiğimiz 3B görseller (assets/img/3b-*.webp). */
+const ART: Record<string, string> = { berber: 'berber', kuafor: 'kuafor', disci: 'disci', guzellik: 'guzellik', spa: 'spa', dovme: 'dovme' };
+function art(name: string, gwPort: string | null | undefined, size: number): string {
+  return `<img class="art3" src="${esc(assetUrl(`/assets/img/3b-${ART[name] || name}.webp`, gwPort))}" alt="" width="${size}" height="${size}" loading="lazy">`;
+}
+
 function icon(name: string, size = 16): string {
   const p = SVGS[name] || SVGS.store;
   return `<svg class="ic ic-${name}" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -330,7 +343,10 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .card:hover .cphoto{transform:scale(1.03)}
 .phb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub)}
 .phb svg{opacity:.5}
-.ph-berber,.ph-kuafor,.ph-disci,.ph-guzellik,.ph-spa,.ph-dovme,.ph-def{background:#f5f5f7}
+.ph-def{background:#f5f5f7}
+.ph-berber{background:linear-gradient(160deg,#eef3fb,#dde7f6)}.ph-kuafor{background:linear-gradient(160deg,#fbf3ea,#f3e3d0)}.ph-disci{background:linear-gradient(160deg,#eaf7f6,#d5edeb)}.ph-guzellik{background:linear-gradient(160deg,#fdeff3,#f7dbe4)}.ph-spa{background:linear-gradient(160deg,#eff5ee,#dcead9)}.ph-dovme{background:linear-gradient(160deg,#f1f1f4,#dfe0e6)}
+.phb .art3{width:62%;max-width:190px;height:auto;transition:transform .4s var(--ease)}
+.card:hover .phb .art3{transform:translateY(-4px) scale(1.04)}
 .body{display:flex;flex-direction:column;gap:8px;padding:26px 26px 24px;flex:1}
 .row-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .badge{
@@ -422,13 +438,18 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .dwrap>*{min-width:0} /* bölüm içerikleri (tablo/harita/şerit) grid track'i mobilde genişletmesin */
 
 /* vitrin hero: tam genişlik kapak — altında ortalanmış başlık */
-.bhero{position:relative;overflow:hidden;margin:0 -22px;background:var(--bg2);min-height:300px}
+.bhero{position:relative;overflow:hidden;margin:0 -22px;background-color:var(--bg2);min-height:300px}
 @media(min-width:640px){.bhero{min-height:440px}}
 @media(min-width:1024px){.bhero{min-height:520px}}
 .bhero-img{position:absolute;left:0;top:-16%;width:100%;height:132%;object-fit:cover;display:block;transform:translateY(var(--py,0px));will-change:transform}
+.bhero-art .bhero-ov{display:none}
 .bhero-ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.28) 100%)}
-.bhero-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;opacity:.34}
-.bhero-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;opacity:.25;user-select:none}
+.bhero-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.bhero-glyph .art3{width:min(46%,220px);height:auto}
+.art3{display:block;object-fit:contain}
+.chip .art3{display:inline-block;margin:-6px 6px -6px -6px;vertical-align:middle}
+.st{width:1em;height:1em;display:inline-block;vertical-align:-.12em}
+.st-off{opacity:.28}
 /* başlık bloğu: Apple ürün sayfası gibi görselin altında */
 .bhead{padding:44px 0 8px;text-align:center;display:grid;gap:14px;justify-items:center}
 .bhead-type{font-size:17px;font-weight:600;color:var(--sub);letter-spacing:.01em;margin:0}
@@ -1228,7 +1249,7 @@ export function homePage(baseDomain: string, gwPort?: string | null, origin?: st
     ['dovme', 'Dövme'],
   ];
   const chipHtml = chips
-    .map(([v, l], i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-type="${v}" ${v ? '' : 'aria-pressed="true"'}>${l}</button>`)
+    .map(([v, l], i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-type="${v}" ${v ? '' : 'aria-pressed="true"'}>${v ? art(v, gwPort, 26) : ''}${l}</button>`)
     .join('') + `<button type="button" class="chip chip-fav" id="fav-chip" aria-pressed="false">${icon('heart', 14)} Favorilerim</button>`;
 
   const body = `<header class="top">
@@ -1268,9 +1289,9 @@ export function homePage(baseDomain: string, gwPort?: string | null, origin?: st
   </figure>
 
   <section class="features reveal-group" id="kesfet" aria-label="Öne çıkanlar">
-    <div class="feature"><span class="feature-ic">${icon('bolt', 28)}</span><b>Saniyeler içinde</b><span>Hizmeti seç, takvimden günü ve saati yakala; randevun anında oluşur.</span></div>
-    <div class="feature"><span class="feature-ic">${icon('user', 28)}</span><b>Üyeliksiz de olur</b><span>Adın ve telefonun yeterli — dilediğinde üye olup tüm randevularını tek ekranda gör.</span></div>
-    <div class="feature"><span class="feature-ic">${icon('pin', 28)}</span><b>En yakını bul</b><span>Konumunu paylaş; mesafeleri görüp sana en uygun işletmeye git.</span></div>
+    <div class="feature"><span class="feature-ic">${art('kumsaati', gwPort, 88)}</span><b>Saniyeler içinde</b><span>Hizmeti seç, takvimden günü ve saati yakala; randevun anında oluşur.</span></div>
+    <div class="feature"><span class="feature-ic">${art('takvim', gwPort, 88)}</span><b>Üyeliksiz de olur</b><span>Adın ve telefonun yeterli — dilediğinde üye olup tüm randevularını tek ekranda gör.</span></div>
+    <div class="feature"><span class="feature-ic">${art('konum', gwPort, 88)}</span><b>En yakını bul</b><span>Konumunu paylaş; mesafeleri görüp sana en uygun işletmeye git.</span></div>
   </section>
 
   <section id="isletmeler" aria-labelledby="biz-h" style="padding-top:64px">
@@ -1393,11 +1414,11 @@ export function detailPage(a: {
   const fmtAvg = revCount > 0 ? revAvg.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '';
   const ratingBadge = revCount > 0
     ? `<a class="rate-badge" href="#degerlendirmeler" aria-label="Ortalama puan ${fmtAvg} — ${revCount} değerlendirme">
-        <span class="rate-badge-s" aria-hidden="true">★</span> <b>${fmtAvg}</b>
+        <span class="rate-badge-s" aria-hidden="true">${STAR_SVG}</span> <b>${fmtAvg}</b>
         <span class="rate-badge-c">${revCount} değerlendirme</span>
       </a>`
     : `<a class="rate-badge rate-new" href="#degerlendirmeler">Yeni — ilk değerlendiren sen ol</a>`;
-  const starsOf = (r: number) => '★'.repeat(Math.max(0, Math.min(5, r))) + '☆'.repeat(Math.max(0, 5 - r));
+  const starsOf = (r: number) => STAR_SVG.repeat(Math.max(0, Math.min(5, r))) + STAR_OFF_SVG.repeat(Math.max(0, 5 - r));
   const fmtRevDate = (iso: unknown): string => {
     const d = new Date(String(iso || ''));
     if (isNaN(d.getTime())) return '';
@@ -1408,7 +1429,7 @@ export function detailPage(a: {
     const c = Number(revDist[String(star)] ?? 0) || 0;
     const pct = revCount > 0 ? Math.round((c / revCount) * 100) : 0;
     return `<div class="rev-bar-row" aria-label="${star} yıldız: ${c} değerlendirme">
-      <span class="rev-bar-l">${star} ★</span>
+      <span class="rev-bar-l">${star} ${STAR_SVG}</span>
       <span class="rev-bar"><i style="width:${pct}%"></i></span>
       <span class="rev-bar-v">${c}</span>
     </div>`;
@@ -1437,10 +1458,10 @@ export function detailPage(a: {
 
   // HERO — Apple ürün sayfası düzeni: tam genişlik kapak, başlık görselin ALTINDA
   const heroSection = `
-    <section class="bhero" aria-label="${esc(p.name)} tanıtımı">
+    <section class="bhero${p.photo ? '' : ' bhero-art ph-' + (ART[p.type] ? p.type : 'def')}" aria-label="${esc(p.name)} tanıtımı">
       ${p.photo
         ? `<img class="bhero-img" src="${esc(p.photo)}" alt="${esc(p.name)} — kapak fotoğrafı" onerror="this.remove()">`
-        : `<span class="bhero-glyph" aria-hidden="true">${icon(meta.icon, 96)}</span>`}
+        : `<span class="bhero-glyph" aria-hidden="true">${art(ART[p.type] ? p.type : 'dukkan', a.gwPort, 220)}</span>`}
       <span class="bhero-ov" aria-hidden="true"></span>
     </section>
     <div class="bhead">
@@ -1667,11 +1688,11 @@ export function detailPage(a: {
           <div>
             <span class="f-label" id="rv-stars-l">Puanın *</span>
             <div class="rev-star-row" role="group" aria-labelledby="rv-stars-l" id="rv-stars">
-              <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">★</button>
-              <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">★★</button>
-              <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">★★★</button>
-              <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">★★★★</button>
-              <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">★★★★★</button>
+              <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">${STAR_SVG.repeat(1)}</button>
+              <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">${STAR_SVG.repeat(2)}</button>
+              <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">${STAR_SVG.repeat(3)}</button>
+              <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">${STAR_SVG.repeat(4)}</button>
+              <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">${STAR_SVG.repeat(5)}</button>
             </div>
           </div>
           <div class="field">
@@ -2160,11 +2181,11 @@ export function memberPage(baseDomain: string, gwPort?: string | null): string {
       <div>
         <span class="f-label" id="rov-stars-l">Puanın *</span>
         <div class="rev-star-row" role="group" aria-labelledby="rov-stars-l" id="rov-stars">
-          <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">★</button>
-          <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">★★</button>
-          <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">★★★</button>
-          <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">★★★★</button>
-          <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">★★★★★</button>
+          <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">${STAR_SVG.repeat(1)}</button>
+          <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">${STAR_SVG.repeat(2)}</button>
+          <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">${STAR_SVG.repeat(3)}</button>
+          <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">${STAR_SVG.repeat(4)}</button>
+          <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">${STAR_SVG.repeat(5)}</button>
         </div>
       </div>
       <div class="field">
@@ -2429,10 +2450,10 @@ export const HOME_JS = `
     }
     var cover = it.photo
       ? '<img class="cphoto" src="' + esc(it.photo) + '" alt="' + esc(it.name) + '" loading="lazy" onerror="this.remove()">'
-      : '<span class="phb ph-' + tKey + '" aria-hidden="true">' + ICON.store + '</span>';
+      : '<span class="phb ph-' + tKey + '" aria-hidden="true"><img class="art3" src="' + gwq('/assets/img/3b-' + (tKey === 'def' ? 'dukkan' : tKey) + '.webp') + '" alt="" width="150" height="150" loading="lazy"></span>';
     var dist = (typeof it._d === 'number') ? '<span class="dist">' + ICON.pin + ' ' + esc(fmtKm(it._d)) + '</span>' : '';
     var rate = (typeof it.ratingAvg === 'number' && it.ratingCount > 0)
-      ? '<span class="rate-chip"><span class="s" aria-hidden="true">★</span>' +
+      ? '<span class="rate-chip"><span class="s" aria-hidden="true">${STAR_SVG}</span>' +
         esc(it.ratingAvg.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })) +
         ' <span style="font-weight:600;opacity:.75">(' + it.ratingCount + ')</span></span>'
       : '';
@@ -2758,7 +2779,7 @@ export const DETAIL_JS = `
     a.addEventListener('click', function (e) { e.preventDefault(); scrollToBooking(); });
   });
   var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
-  // 🔁 Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
+  // Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
   var URLP = new URLSearchParams(location.search);
   var replanSvc = URLP.get('service') || '';
@@ -2826,7 +2847,7 @@ export const DETAIL_JS = `
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 
-  // 🔔 hatırlatıcı tercihi (localStorage; /uyelik sayfasındaki toggle ile aynı
+  // hatırlatıcı tercihi (localStorage; /uyelik sayfasındaki toggle ile aynı
   // anahtar) — kapalıysa ICS linkine &alarm=0 eklenir (VALARM yazılmaz)
   function remindersOn() {
     try { return (localStorage.getItem('gnc_reminders') || 'on') !== 'off'; } catch (_) { return true; }
@@ -2870,7 +2891,7 @@ export const DETAIL_JS = `
     }
   })();
 
-  // ---- değerlendirme formu (⭐) — hizmet olsun olmasın çalışır
+  // ---- değerlendirme formu () — hizmet olsun olmasın çalışır
   (function () {
     var openBtn = document.getElementById('rev-open');
     var form = document.getElementById('review-form');
@@ -3083,7 +3104,7 @@ export const DETAIL_JS = `
 
   function loadSlots() {
     hideErr();
-    closeWaitlist(); // ⏳ yeni yükleme — otomatik açılan bekleme bölümünü kapat
+    closeWaitlist(); // yeni yükleme — otomatik açılan bekleme bölümünü kapat
     if (!state.serviceId || !state.date) return;
     slotsEl.innerHTML = '<div class="slotload"><span class="spin dark"></span> Uygun saatler yükleniyor…</div>';
     var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
@@ -3235,7 +3256,7 @@ export const DETAIL_JS = `
         if (STAFF[i].id === state.staffId) { stName = STAFF[i].name; break; }
       }
     }
-    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">✓</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
     if (sumEl.hidden) {
       sumEl.classList.remove('show');
       void sumEl.offsetWidth;
@@ -3373,7 +3394,7 @@ export const DETAIL_JS = `
     if (d.appointmentCode) {
       $('#s-code').textContent = d.appointmentCode;
       $('#s-code-row').hidden = false;
-      // 📅 takvime ekle — randevu koduyla ICS indir (hatırlatıcı tercihi kapalıysa alarm'sız)
+      // takvime ekle — randevu koduyla ICS indir (hatırlatıcı tercihi kapalıysa alarm'sız)
       var icsL = document.getElementById('s-ics-link');
       if (icsL) {
         var icsH = gwq('/api/appointments/ics?code=' + encodeURIComponent(d.appointmentCode));
@@ -3441,7 +3462,7 @@ export const DETAIL_JS = `
     buildDates();
     updateSummary();
     if (isReplan) {
-      // 🔁 tekrar planlama: saatler henüz yüklenmez (tarih yok) — kullanıcıya rehber göster
+      // tekrar planlama: saatler henüz yüklenmez (tarih yok) — kullanıcıya rehber göster
       var rs = svcById(state.serviceId) || {};
       slotsEl.innerHTML = '<p class="hint">Yeni randevu: <b>' + esc(rs.name || 'Hizmet') + '</b> seçili — tarih ve saat seç.</p>';
       var replanTarget = document.getElementById('randevu');
@@ -3489,7 +3510,7 @@ export const DETAIL_JS = `
     }
   }
 
-  // ---- ⏳ bekleme listesi (dolu slot alternatifi — Fresha/Booksy waitlist)
+  // ---- bekleme listesi (dolu slot alternatifi — Fresha/Booksy waitlist)
   var wlBox = document.getElementById('waitlist-box');
   var wlDone = document.getElementById('wl-done');
   var wlAuto = false; // bölüm otomatik (slot yok/dolu) mı açıldı
@@ -3606,7 +3627,7 @@ export const DETAIL_JS = `
       .then(function (x) {
         if (x.ok && x.j && x.j.member) {
           if (btn) {
-            btn.textContent = '👤 ' + String(x.j.member.name || '').trim().split(/\\s+/)[0];
+            btn.textContent = String(x.j.member.name || '').trim().split(/\\s+/)[0];
             btn.classList.add('logged');
             btn.setAttribute('aria-label', 'Üyelik — ' + x.j.member.name);
           }
@@ -3791,9 +3812,9 @@ export const MEMBER_JS = `
   function saveAuth(v) { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch (_) {} }
   function clearAuth() { try { localStorage.removeItem(LS_KEY); } catch (_) {} }
 
-  // ---- 🔔 hatırlatıcı tercihi (localStorage — bu tur için istemci tarafı çözüm:
+  // ---- hatırlatıcı tercihi (localStorage — bu tur için istemci tarafı çözüm:
   // şemada üye tercih modeli yok ve şemaya dokunulamıyor). Tercih kapalıysa
-  // "📅 Takvime ekle" linkine &alarm=0 eklenir → ICS'e VALARM bloğu yazılmaz.
+  // "Takvime ekle" linkine &alarm=0 eklenir → ICS'e VALARM bloğu yazılmaz.
   var REM_KEY = 'gnc_reminders';
   function remindersOn() {
     try { return (localStorage.getItem(REM_KEY) || 'on') !== 'off'; } catch (_) { return true; }
@@ -3812,7 +3833,7 @@ export const MEMBER_JS = `
       : 'Kapalı — takvime eklediğin randevuda hatırlatma olmaz';
   }
 
-  // "📅 Takvime ekle" indirme linki (3002 same-origin proxy'si)
+  // "Takvime ekle" indirme linki (3002 same-origin proxy'si)
   function icsHref(code) {
     var h = gwq('/api/appointments/ics?code=' + encodeURIComponent(code));
     if (!remindersOn()) h += '&alarm=0';
@@ -3867,7 +3888,7 @@ export const MEMBER_JS = `
     showTab('login');
   }
 
-  // ---- 🎟️ damga kartlarım (sadakat — "N hizmet al → 1 ücretsiz")
+  // ---- damga kartlarım (sadakat — "N hizmet al → 1 ücretsiz")
   // Yalnız üye girişliyken görünür (bölüm #mem-logged içinde). Kartlar
   // aktif damga programı olan işletmeler için döner; damga basma işlemi
   // randevu tamamlandığında / admin panelinden yapılır.
@@ -3883,7 +3904,7 @@ export const MEMBER_JS = `
       var st = Math.max(0, Math.min(Number(c.stamps) || 0, req));
       var dots = '';
       for (var i = 0; i < req; i++) {
-        dots += '<span class="sc-dot ' + (i < st ? 'full' : 'empty') + '" aria-hidden="true">' + (i < st ? '✓' : '·') + '</span>';
+        dots += '<span class="sc-dot ' + (i < st ? 'full' : 'empty') + '" aria-hidden="true">' + (i < st ? '${CHECK_SVG}' : '') + '</span>';
       }
       var kalan = Math.max(req - st, 0);
       var reward = kalan > 0
@@ -3965,7 +3986,7 @@ export const MEMBER_JS = `
 
   // ---- iptal edilen randevuların kısa süreli yerel kaydı ----
   // API aktif randevuları döndürür (iptal olanlar sunucuda filtrelenir); iptal
-  // edilenler 30 gün boyunca burada tutulur ki "🔁 Tekrar planla" kısayolu
+  // edilenler 30 gün boyunca burada tutulur ki "Tekrar planla" kısayolu
   // kart üzerinde görünsün. Aynı işletme+hizmete yeni randevu alınca kayıt düşer.
   var CANCELLED_KEY = 'gnc_cancelled_appts';
   var CANCELLED_TTL = 30 * 24 * 3600 * 1000;
@@ -4000,13 +4021,13 @@ export const MEMBER_JS = `
     if ((cancelledMode || past) && it.providerSlug) {
       replan = '<button type="button" class="appt-replan" data-slug="' + esc(it.providerSlug) + '" data-svc="' + esc(it.serviceId || '') + '" data-staff="' + esc(it.staffName || '') + '" aria-label="' + esc(it.providerName || '') + ' — ' + esc(it.serviceName || 'aynı hizmet') + ' için yeni randevu al">' + (cancelledMode ? 'Tekrar planla' : 'Yeniden al') + '</button>';
     }
-    // ⭐ Değerlendirme: tamamlanmış ya da tarihi geçmiş + henüz değerlendirilmemiş
+    // Değerlendirme: tamamlanmış ya da tarihi geçmiş + henüz değerlendirilmemiş
     // (iptal/reddedildi randevular API'de zaten listelenmez)
     var reviewable = past && !it.reviewed && it.providerSlug;
     var reviewBtn = reviewable
       ? '<button type="button" class="appt-review" data-id="' + esc(it.id) + '" data-slug="' + esc(it.providerSlug) + '" data-biz="' + esc(it.providerName || '') + '" data-svc="' + esc(it.serviceName || 'Hizmet') + '" data-when="' + esc(fmtWhen(it.date)) + '" data-code="' + esc(it.code || '') + '" aria-label="' + esc(it.providerName || '') + ' — ' + esc(it.serviceName || 'hizmet') + ' randevusunu değerlendir">Değerlendir</button>'
       : '';
-    // 📅 Takvime ekle: aktif randevuların ICS dosyası. İptal kartında
+    // Takvime ekle: aktif randevuların ICS dosyası. İptal kartında
     // gösterilmez (iptal randevuyu takvime eklemek anlamsız — orada "Tekrar
     // planla" kısayolu öne çıkar; sunucu yine de STATUS:CANCELLED üretir).
     var icsBtn = (!cancelledMode && it.code)
@@ -4052,7 +4073,7 @@ export const MEMBER_JS = `
         cancelAppointment(b.getAttribute('data-id'));
       });
     });
-    // 🔁 Tekrar planla: aynı işletmenin randevu formuna taşı, hizmeti önceden seç
+    // Tekrar planla: aynı işletmenin randevu formuna taşı, hizmeti önceden seç
     // (tarih boş bırakılır — kullanıcı yeni tarihi/saati kendisi seçer)
     listEl.querySelectorAll('.appt-replan').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -4064,7 +4085,7 @@ export const MEMBER_JS = `
         location.href = withParams(bizHref(slug), extra);
       });
     });
-    // ⭐ Değerlendir: overlay formunu bu randevu için aç (appointmentId önceden dolu)
+    // Değerlendir: overlay formunu bu randevu için aç (appointmentId önceden dolu)
     listEl.querySelectorAll('.appt-review').forEach(function (b) {
       b.addEventListener('click', function () {
         openRevOverlay({
@@ -4079,7 +4100,7 @@ export const MEMBER_JS = `
     });
   }
 
-  // ---- ⭐ değerlendirme overlay (Randevularım → Değerlendir)
+  // ---- değerlendirme overlay (Randevularım → Değerlendir)
   var revOverlay = document.getElementById('rev-overlay');
   var revTarget = null;
   var revRating = 0;
@@ -4159,8 +4180,8 @@ export const MEMBER_JS = `
     });
   })();
 
-  // ---- 🔔 hatırlatıcı toggle: tercih localStorage'a yazılır; kartlardaki
-  // "📅 Takvime ekle" linkleri alarm parametresine göre yeniden çizilir.
+  // ---- hatırlatıcı toggle: tercih localStorage'a yazılır; kartlardaki
+  // "Takvime ekle" linkleri alarm parametresine göre yeniden çizilir.
   (function () {
     var row = document.getElementById('rem-toggle');
     if (!row) return;
@@ -4319,7 +4340,7 @@ export const MEMBER_JS = `
       });
   });
 
-  // ---- ⏳ bekleme durumum (telefonla sorgu — üyeliksiz de çalışır)
+  // ---- bekleme durumum (telefonla sorgu — üyeliksiz de çalışır)
   (function () {
     var qForm = document.getElementById('wlq-form');
     if (!qForm) return;
