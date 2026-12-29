@@ -20,17 +20,17 @@ Tarayıcı ──▶ randevu (3002, bu repo)  ──server-side fetch──▶  
 
 ## Özellikler
 
-- 🏪 **İşletme keşfi** — arama (isim/adres/hizmet, Türkçe-duyarlı küçük harf), tür ve şehir filtresi, puan rozetleri
-- 📅 **Randevu akışı** — hizmet → tarih → uygun saat; "ilk uygun saat" kısayolu; misafir (kod ile) ve üye randevusu
-- 📆 **ICS takvim dosyası** — "Takvime ekle" (`?code=` misafir, `?id=` + Bearer üye)
-- 👤 **Üyelik** — kayıt/giriş, randevularım (iptal/yeniden planla), hesap silme (KVKK)
-- ⭐ **Değerlendirmeler** — puan + yorum (yönetici onaylı), dağılım özeti
-- ⏳ **Bekleme listesi** — dolu saate bekleme kaydı + "Bekleme Durumum" sorgusu
-- 🎟️ **Damga kartı** — sadakat programı kartları (aktif program olan işletmeler)
-- 🗺️ **Harita** — Leaflet (self-hosted, CDN yok) ile işletme konumu
-- 🌐 **Alt alan adı vitrinleri** — `sik-kuafor.gncinc.online` şeklinde işletme başına otomatik sayfa
-- 🔗 **Siteye göm widget** — `/{widget}/:slug` iframe kaynağı (`?embed=1` kompakt mod)
-- 🍉 Self-hosted varlıklar, cache-busting sürüm parametresi, 404 önerileri (hizmet adı eşleşmeli)
+- **İşletme keşfi** — arama (isim/adres/hizmet, Türkçe-duyarlı küçük harf), tür ve şehir filtresi, puan rozetleri
+- **Randevu akışı** — hizmet → tarih → uygun saat; "ilk uygun saat" kısayolu; misafir (kod ile) ve üye randevusu
+- **ICS takvim dosyası** — "Takvime ekle" (`?code=` misafir, `?id=` + Bearer üye)
+- **Üyelik** — kayıt/giriş, randevularım (iptal/yeniden planla), hesap silme (KVKK)
+- **Değerlendirmeler** — puan + yorum (yönetici onaylı), dağılım özeti
+- **Bekleme listesi** — dolu saate bekleme kaydı + "Bekleme Durumum" sorgusu
+- **Damga kartı** — sadakat programı kartları (aktif program olan işletmeler)
+- **Harita** — Leaflet (self-hosted, CDN yok) ile işletme konumu
+- **Alt alan adı vitrinleri** — `sik-kuafor.gncinc.online` şeklinde işletme başına otomatik sayfa
+- **Siteye göm widget** — `/{widget}/:slug` iframe kaynağı (`?embed=1` kompakt mod)
+- Self-hosted varlıklar, cache-busting sürüm parametresi, 404 önerileri (hizmet adı eşleşmeli)
 
 ## API uçları
 
@@ -127,4 +127,4 @@ Sertifika: `*.gncinc.online` wildcard TLS. Servis `x-forwarded-for` değerini CR
 
 ---
 
-*GNC Inc — mini-services ekosistemi.* 🍉
+*GNC Inc — mini-services ekosistemi.*

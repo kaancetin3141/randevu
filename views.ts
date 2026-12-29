@@ -59,6 +59,7 @@ const SVGS: Record<string, string> = {
   pin: '<path d="M12.9 6.4a4.9 4.9 0 1 0-9.8 0c0 1.5.7 2.8 1.6 3.8L8 13.8l3.3-3.6c.9-1 1.6-2.3 1.6-3.8Z"/><circle cx="8" cy="6.3" r="1.6"/>',
   phone:
     '<path d="M5.4 2.7c.4-.5 1.1-.6 1.5-.1l1.2 1.4c.4.4.3 1-.1 1.4l-.8.8c-.2.2-.3.5-.1.8.4.7 1 1.4 1.7 2 .6.6 1.3 1.1 2 1.4.3.1.6.1.8-.2l.7-.7c.4-.4 1-.4 1.4 0l1.4 1.2c.5.4.5 1.1.1 1.5l-1 1c-.6.6-1.5.9-2.3.6-2.8-1-5.1-3.2-6.7-6.1-.4-.8-.3-1.7.3-2.4Z"/>',
+  heart: '<path d="M8 13.6 2.9 8.5a3.2 3.2 0 0 1 4.5-4.5l.6.6.6-.6a3.2 3.2 0 0 1 4.5 4.5Z"/>',
   star: '<path d="m8 2 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2.4.7-4.3-3.1-3 4.3-.6Z"/>',
   user: '<circle cx="8" cy="5.4" r="3.1"/><path d="M2.7 13.6c.8-2.3 2.9-3.6 5.3-3.6s4.5 1.3 5.3 3.6"/>',
   bolt: '<path d="M8.8 1.6 3.4 9.2h3.5l-.9 5.2 5.5-7.7H7.9Z"/>',
@@ -71,6 +72,19 @@ const SVGS: Record<string, string> = {
     '<rect x="2.4" y="3.4" width="11.2" height="10.2" rx="2"/><path d="M2.4 6.6h11.2M5.6 2v2.8M10.4 2v2.8M8 8.7v2.6M6.7 10h2.6"/>',
   wa: '<path d="M11.7 9.3c-.3-.2-1.6-.8-1.8-.9-.2-.1-.4 0-.6.2l-.5.6c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-2.6-2.5c-.1-.2-.1-.4.1-.5l.5-.6c.1-.2.2-.4.1-.6l-.7-1.8c-.1-.3-.4-.4-.7-.3-.6.2-1.2.6-1.5 1.2-.5 1-.3 2.2.3 3.5a10 10 0 0 0 3.5 3.9c1.2.8 2.5 1 3.5.5.6-.3 1-.8 1.2-1.4.1-.3 0-.6-.3-.7Z"/><path d="M8 1.7a6.3 6.3 0 0 0-5.4 9.5L1.7 14.3l3.2-.9A6.3 6.3 0 1 0 8 1.7Z"/>',
 };
+
+/** Dolu yıldız (puanlar). Metin yıldızı yerine çizim: her cihazda aynı görünür. */
+const STAR_SVG =
+  '<svg class="st" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="m8 1.6 2 4 4.4.6-3.2 3.1.8 4.4L8 11.6l-4 2.1.8-4.4L1.6 6.2 6 5.6Z"/></svg>';
+const STAR_OFF_SVG = STAR_SVG.replace('class="st"', 'class="st st-off"');
+const CHECK_SVG =
+  '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.6 3.3 3.1L13 4.6"/></svg>';
+
+/** Kendi çizdiğimiz 3B görseller (assets/img/3b-*.webp). */
+const ART: Record<string, string> = { berber: 'berber', kuafor: 'kuafor', disci: 'disci', guzellik: 'guzellik', spa: 'spa', dovme: 'dovme' };
+function art(name: string, gwPort: string | null | undefined, size: number): string {
+  return `<img class="art3" src="${esc(assetUrl(`/assets/img/3b-${ART[name] || name}.webp`, gwPort))}" alt="" width="${size}" height="${size}" loading="lazy">`;
+}
 
 function icon(name: string, size = 16): string {
   const p = SVGS[name] || SVGS.store;
@@ -250,6 +264,19 @@ header.top{
 }
 .city-wrap select:focus{outline:3px solid rgba(0,113,227,.45)}
 
+/* ═══ Favoriler ═══ */
+.chip-fav{gap:6px}
+.fav-btn{
+  position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border:none;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);
+  background:rgba(255,255,255,.92);box-shadow:0 1px 6px rgba(0,0,0,.14);transition:transform .15s,color .15s;
+}
+.fav-btn:active{transform:scale(.9)}
+.fav-btn:focus-visible{outline:3px solid rgba(0,113,227,.45)}
+.fav-btn.on,.fav-link.on{color:#d70015}
+.fav-btn.on path,.fav-link.on path{fill:currentColor}
+.fav-link{background:none;border:none;font:inherit;cursor:pointer}
+
 /* ═══ Ana sayfa hero ═══ */
 .hero{padding:56px 0 36px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
 @media(min-width:760px){.hero{min-height:88vh;padding:40px 0}}
@@ -305,7 +332,7 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .grid{display:grid;grid-template-columns:1fr;gap:22px}
 @media(min-width:660px){.grid{grid-template-columns:repeat(2,1fr);gap:26px}}
 .card{
-  display:flex;flex-direction:column;background:#fff;border-radius:var(--radius-lg);
+  position:relative;display:flex;flex-direction:column;background:#fff;border-radius:var(--radius-lg);
   overflow:hidden;text-decoration:none;
   transition:transform .3s var(--ease),box-shadow .3s var(--ease);
 }
@@ -316,7 +343,10 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .card:hover .cphoto{transform:scale(1.03)}
 .phb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub)}
 .phb svg{opacity:.5}
-.ph-berber,.ph-kuafor,.ph-disci,.ph-guzellik,.ph-spa,.ph-dovme,.ph-def{background:#f5f5f7}
+.ph-def{background:#f5f5f7}
+.ph-berber{background:linear-gradient(160deg,#eef3fb,#dde7f6)}.ph-kuafor{background:linear-gradient(160deg,#fbf3ea,#f3e3d0)}.ph-disci{background:linear-gradient(160deg,#eaf7f6,#d5edeb)}.ph-guzellik{background:linear-gradient(160deg,#fdeff3,#f7dbe4)}.ph-spa{background:linear-gradient(160deg,#eff5ee,#dcead9)}.ph-dovme{background:linear-gradient(160deg,#f1f1f4,#dfe0e6)}
+.phb .art3{width:62%;max-width:190px;height:auto;transition:transform .4s var(--ease)}
+.card:hover .phb .art3{transform:translateY(-4px) scale(1.04)}
 .body{display:flex;flex-direction:column;gap:8px;padding:26px 26px 24px;flex:1}
 .row-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .badge{
@@ -408,13 +438,18 @@ html.js .hero-shot-img{animation:heroZoom 1.2s var(--ease) both}
 .dwrap>*{min-width:0} /* bölüm içerikleri (tablo/harita/şerit) grid track'i mobilde genişletmesin */
 
 /* vitrin hero: tam genişlik kapak — altında ortalanmış başlık */
-.bhero{position:relative;overflow:hidden;margin:0 -22px;background:var(--bg2);min-height:300px}
+.bhero{position:relative;overflow:hidden;margin:0 -22px;background-color:var(--bg2);min-height:300px}
 @media(min-width:640px){.bhero{min-height:440px}}
 @media(min-width:1024px){.bhero{min-height:520px}}
 .bhero-img{position:absolute;left:0;top:-16%;width:100%;height:132%;object-fit:cover;display:block;transform:translateY(var(--py,0px));will-change:transform}
+.bhero-art .bhero-ov{display:none}
 .bhero-ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.28) 100%)}
-.bhero-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;opacity:.34}
-.bhero-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;opacity:.25;user-select:none}
+.bhero-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.bhero-glyph .art3{width:min(46%,220px);height:auto}
+.art3{display:block;object-fit:contain}
+.chip .art3{display:inline-block;margin:-6px 6px -6px -6px;vertical-align:middle}
+.st{width:1em;height:1em;display:inline-block;vertical-align:-.12em}
+.st-off{opacity:.28}
 /* başlık bloğu: Apple ürün sayfası gibi görselin altında */
 .bhead{padding:44px 0 8px;text-align:center;display:grid;gap:14px;justify-items:center}
 .bhead-type{font-size:17px;font-weight:600;color:var(--sub);letter-spacing:.01em;margin:0}
@@ -1214,8 +1249,8 @@ export function homePage(baseDomain: string, gwPort?: string | null, origin?: st
     ['dovme', 'Dövme'],
   ];
   const chipHtml = chips
-    .map(([v, l], i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-type="${v}" ${v ? '' : 'aria-pressed="true"'}>${l}</button>`)
-    .join('');
+    .map(([v, l], i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-type="${v}" ${v ? '' : 'aria-pressed="true"'}>${v ? art(v, gwPort, 26) : ''}${l}</button>`)
+    .join('') + `<button type="button" class="chip chip-fav" id="fav-chip" aria-pressed="false">${icon('heart', 14)} Favorilerim</button>`;
 
   const body = `<header class="top">
   <div class="top-in">
@@ -1254,9 +1289,9 @@ export function homePage(baseDomain: string, gwPort?: string | null, origin?: st
   </figure>
 
   <section class="features reveal-group" id="kesfet" aria-label="Öne çıkanlar">
-    <div class="feature"><span class="feature-ic">${icon('bolt', 28)}</span><b>Saniyeler içinde</b><span>Hizmeti seç, takvimden günü ve saati yakala; randevun anında oluşur.</span></div>
-    <div class="feature"><span class="feature-ic">${icon('user', 28)}</span><b>Üyeliksiz de olur</b><span>Adın ve telefonun yeterli — dilediğinde üye olup tüm randevularını tek ekranda gör.</span></div>
-    <div class="feature"><span class="feature-ic">${icon('pin', 28)}</span><b>En yakını bul</b><span>Konumunu paylaş; mesafeleri görüp sana en uygun işletmeye git.</span></div>
+    <div class="feature"><span class="feature-ic">${art('kumsaati', gwPort, 88)}</span><b>Saniyeler içinde</b><span>Hizmeti seç, takvimden günü ve saati yakala; randevun anında oluşur.</span></div>
+    <div class="feature"><span class="feature-ic">${art('takvim', gwPort, 88)}</span><b>Üyeliksiz de olur</b><span>Adın ve telefonun yeterli — dilediğinde üye olup tüm randevularını tek ekranda gör.</span></div>
+    <div class="feature"><span class="feature-ic">${art('konum', gwPort, 88)}</span><b>En yakını bul</b><span>Konumunu paylaş; mesafeleri görüp sana en uygun işletmeye git.</span></div>
   </section>
 
   <section id="isletmeler" aria-labelledby="biz-h" style="padding-top:64px">
@@ -1379,11 +1414,11 @@ export function detailPage(a: {
   const fmtAvg = revCount > 0 ? revAvg.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '';
   const ratingBadge = revCount > 0
     ? `<a class="rate-badge" href="#degerlendirmeler" aria-label="Ortalama puan ${fmtAvg} — ${revCount} değerlendirme">
-        <span class="rate-badge-s" aria-hidden="true">★</span> <b>${fmtAvg}</b>
+        <span class="rate-badge-s" aria-hidden="true">${STAR_SVG}</span> <b>${fmtAvg}</b>
         <span class="rate-badge-c">${revCount} değerlendirme</span>
       </a>`
     : `<a class="rate-badge rate-new" href="#degerlendirmeler">Yeni — ilk değerlendiren sen ol</a>`;
-  const starsOf = (r: number) => '★'.repeat(Math.max(0, Math.min(5, r))) + '☆'.repeat(Math.max(0, 5 - r));
+  const starsOf = (r: number) => STAR_SVG.repeat(Math.max(0, Math.min(5, r))) + STAR_OFF_SVG.repeat(Math.max(0, 5 - r));
   const fmtRevDate = (iso: unknown): string => {
     const d = new Date(String(iso || ''));
     if (isNaN(d.getTime())) return '';
@@ -1394,7 +1429,7 @@ export function detailPage(a: {
     const c = Number(revDist[String(star)] ?? 0) || 0;
     const pct = revCount > 0 ? Math.round((c / revCount) * 100) : 0;
     return `<div class="rev-bar-row" aria-label="${star} yıldız: ${c} değerlendirme">
-      <span class="rev-bar-l">${star} ★</span>
+      <span class="rev-bar-l">${star} ${STAR_SVG}</span>
       <span class="rev-bar"><i style="width:${pct}%"></i></span>
       <span class="rev-bar-v">${c}</span>
     </div>`;
@@ -1423,10 +1458,10 @@ export function detailPage(a: {
 
   // HERO — Apple ürün sayfası düzeni: tam genişlik kapak, başlık görselin ALTINDA
   const heroSection = `
-    <section class="bhero" aria-label="${esc(p.name)} tanıtımı">
+    <section class="bhero${p.photo ? '' : ' bhero-art ph-' + (ART[p.type] ? p.type : 'def')}" aria-label="${esc(p.name)} tanıtımı">
       ${p.photo
         ? `<img class="bhero-img" src="${esc(p.photo)}" alt="${esc(p.name)} — kapak fotoğrafı" onerror="this.remove()">`
-        : `<span class="bhero-glyph" aria-hidden="true">${icon(meta.icon, 96)}</span>`}
+        : `<span class="bhero-glyph" aria-hidden="true">${art(ART[p.type] ? p.type : 'dukkan', a.gwPort, 220)}</span>`}
       <span class="bhero-ov" aria-hidden="true"></span>
     </section>
     <div class="bhead">
@@ -1442,6 +1477,7 @@ export function detailPage(a: {
       <div class="bhead-actions">
         ${nSvc ? `<a class="btn btn-primary" href="#randevu">Randevu Al</a>` : ''}
         ${p.phone ? `<a class="btn-link" href="${esc(phoneHref)}">${icon('phone', 15)} Ara</a>` : ''}
+        <button type="button" class="btn-link fav-link embed-hide" id="fav-toggle" aria-pressed="false">${icon('heart', 16)} <span>Favorilere ekle</span></button>
       </div>
     </div>`;
 
@@ -1652,11 +1688,11 @@ export function detailPage(a: {
           <div>
             <span class="f-label" id="rv-stars-l">Puanın *</span>
             <div class="rev-star-row" role="group" aria-labelledby="rv-stars-l" id="rv-stars">
-              <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">★</button>
-              <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">★★</button>
-              <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">★★★</button>
-              <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">★★★★</button>
-              <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">★★★★★</button>
+              <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">${STAR_SVG.repeat(1)}</button>
+              <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">${STAR_SVG.repeat(2)}</button>
+              <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">${STAR_SVG.repeat(3)}</button>
+              <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">${STAR_SVG.repeat(4)}</button>
+              <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">${STAR_SVG.repeat(5)}</button>
             </div>
           </div>
           <div class="field">
@@ -2145,11 +2181,11 @@ export function memberPage(baseDomain: string, gwPort?: string | null): string {
       <div>
         <span class="f-label" id="rov-stars-l">Puanın *</span>
         <div class="rev-star-row" role="group" aria-labelledby="rov-stars-l" id="rov-stars">
-          <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">★</button>
-          <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">★★</button>
-          <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">★★★</button>
-          <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">★★★★</button>
-          <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">★★★★★</button>
+          <button type="button" class="rev-star-btn" data-v="1" aria-label="1 yıldız">${STAR_SVG.repeat(1)}</button>
+          <button type="button" class="rev-star-btn" data-v="2" aria-label="2 yıldız">${STAR_SVG.repeat(2)}</button>
+          <button type="button" class="rev-star-btn" data-v="3" aria-label="3 yıldız">${STAR_SVG.repeat(3)}</button>
+          <button type="button" class="rev-star-btn" data-v="4" aria-label="4 yıldız">${STAR_SVG.repeat(4)}</button>
+          <button type="button" class="rev-star-btn" data-v="5" aria-label="5 yıldız">${STAR_SVG.repeat(5)}</button>
         </div>
       </div>
       <div class="field">
@@ -2219,15 +2255,34 @@ export const HOME_JS = `
     bolt: '<svg width="38" height="38" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 1.6 3.4 9.2h3.5l-.9 5.2 5.5-7.7H7.9Z"/></svg>',
     store: '<svg width="40" height="40" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 6.4 3.4 3h9.2l1 3.4"/><path d="M2.4 6.4c0 1.1.9 1.9 2 1.9s2-.8 2-1.9c0 1.1.9 1.9 2 1.9s2-.8 2-1.9c0 1.1.7 1.9 1.7 1.9s1.9-.8 1.9-1.9"/><path d="M4 9.4v4.1h8V9.4"/><path d="M7 13.5v-2.6h2v2.6"/></svg>',
     pin: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.9 6.4a4.9 4.9 0 1 0-9.8 0c0 1.5.7 2.8 1.6 3.8L8 13.8l3.3-3.6c.9-1 1.6-2.3 1.6-3.8Z"/><circle cx="8" cy="6.3" r="1.6"/></svg>',
+    heart: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.6 2.9 8.5a3.2 3.2 0 0 1 4.5-4.5l.6.6.6-.6a3.2 3.2 0 0 1 4.5 4.5Z"/></svg>',
     phone: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 2.7c.4-.5 1.1-.6 1.5-.1l1.2 1.4c.4.4.3 1-.1 1.4l-.8.8c-.2.2-.3.5-.1.8.4.7 1 1.4 1.7 2 .6.6 1.3 1.1 2 1.4.3.1.6.1.8-.2l.7-.7c.4-.4 1-.4 1.4 0l1.4 1.2c.5.4.5 1.1.1 1.5l-1 1c-.6.6-1.5.9-2.3.6-2.8-1-5.1-3.2-6.7-6.1-.4-.8-.3-1.7.3-2.4Z"/></svg>'
   };
-  var state = { q: '', type: '', city: '' };
+  var state = { q: '', type: '', city: '', fav: false };
+
+  // ---- favoriler: üyelik istemez, bu cihazda saklanır (en çok 100 işletme)
+  var FAV_KEY = 'gnc_favs';
+  function loadFavs() {
+    try {
+      var v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (_) { return []; }
+  }
+  // Yeni durumu döndürür; kaydedilemezse (gizli sekme, dolu depolama) null
+  function toggleFav(slug) {
+    var list = loadFavs();
+    var i = list.indexOf(slug);
+    if (i === -1) list.unshift(slug); else list.splice(i, 1);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 100))); } catch (_) { return null; }
+    return i === -1;
+  }
   var lastItems = [];
   var grid = document.getElementById('grid');
   var countEl = document.getElementById('count');
   var citySel = document.getElementById('city');
   var qInput = document.getElementById('q');
   var locStatus = document.getElementById('loc-status');
+  var favChip = document.getElementById('fav-chip');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2395,15 +2450,17 @@ export const HOME_JS = `
     }
     var cover = it.photo
       ? '<img class="cphoto" src="' + esc(it.photo) + '" alt="' + esc(it.name) + '" loading="lazy" onerror="this.remove()">'
-      : '<span class="phb ph-' + tKey + '" aria-hidden="true">' + ICON.store + '</span>';
+      : '<span class="phb ph-' + tKey + '" aria-hidden="true"><img class="art3" src="' + gwq('/assets/img/3b-' + (tKey === 'def' ? 'dukkan' : tKey) + '.webp') + '" alt="" width="150" height="150" loading="lazy"></span>';
     var dist = (typeof it._d === 'number') ? '<span class="dist">' + ICON.pin + ' ' + esc(fmtKm(it._d)) + '</span>' : '';
     var rate = (typeof it.ratingAvg === 'number' && it.ratingCount > 0)
-      ? '<span class="rate-chip"><span class="s" aria-hidden="true">★</span>' +
+      ? '<span class="rate-chip"><span class="s" aria-hidden="true">${STAR_SVG}</span>' +
         esc(it.ratingAvg.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })) +
         ' <span style="font-weight:600;opacity:.75">(' + it.ratingCount + ')</span></span>'
       : '';
     var tel = it.phone ? '<a class="tel-link" href="tel:' + esc(String(it.phone).replace(/\\s+/g, '')) + '" title="Ara">' + ICON.phone + ' ' + esc(it.phone) + '</a>' : '<span></span>';
+    var fav = loadFavs().indexOf(it.slug) !== -1;
     return '<article class="card" style="animation-delay:' + Math.min(i * 45, 400) + 'ms">' +
+      '<button type="button" class="fav-btn' + (fav ? ' on' : '') + '" data-fav="' + esc(it.slug) + '" aria-pressed="' + fav + '" aria-label="' + esc(it.name) + ' favorilerimde">' + ICON.heart + '</button>' +
       '<a class="card-link" href="' + bizHref(it.slug) + '" aria-label="' + esc(it.name) + ' — detayları gör"><div class="cover">' + cover + '</div></a>' +
       '<div class="body">' +
       '<div class="row-top"><span class="badge b-' + tKey + '">' + esc(t.label) + '</span>' + rate + dist + '</div>' +
@@ -2421,12 +2478,33 @@ export const HOME_JS = `
     return h;
   }
 
+  // Listeyi, sayacı ve haritayı birlikte çizer; favori filtresi tarayıcıda uygulanır
+  function show() {
+    var favs = state.fav ? loadFavs() : null;
+    var items = favs ? lastItems.filter(function (it) { return favs.indexOf(it.slug) !== -1; }) : lastItems;
+    countEl.textContent = items.length + (favs ? ' favori işletme listeleniyor' : ' işletme listeleniyor') + (state.q || state.type || state.city ? ' (filtreli)' : '');
+    render(items);
+    updateMap(items);
+  }
+
+  function setFavMode(on) {
+    state.fav = on;
+    favChip.classList.toggle('on', on);
+    favChip.setAttribute('aria-pressed', String(on));
+  }
+
   function render(items) {
+    if (!items.length && state.fav && !loadFavs().length) {
+      grid.innerHTML = '<div class="state-box">' + ICON.heart + '<p>Henüz favorin yok.<br>Beğendiğin işletmenin kalbine dokun, burada seni beklesin.</p><button type="button" class="btn btn-ghost" id="fav-all">Tüm işletmeleri göster</button></div>';
+      document.getElementById('fav-all').addEventListener('click', function () { setFavMode(false); show(); });
+      return;
+    }
     if (!items.length) {
       grid.innerHTML = '<div class="state-box">' + ICON.search + '<p>Aramanla eşleşen işletme bulamadık.<br>Filtreleri temizleyip tekrar dene.</p><button type="button" class="btn btn-ghost" id="clear-filters">Filtreleri temizle</button></div>';
       var cb = document.getElementById('clear-filters');
       if (cb) cb.addEventListener('click', function () {
-        state = { q: '', type: '', city: '' };
+        state = { q: '', type: '', city: '', fav: false };
+        setFavMode(false);
         qInput.value = ''; citySel.value = '';
         setChip('');
         load();
@@ -2437,7 +2515,7 @@ export const HOME_JS = `
   }
 
   function setChip(type) {
-    var chips = document.querySelectorAll('.chip');
+    var chips = document.querySelectorAll('.chip[data-type]');
     for (var i = 0; i < chips.length; i++) {
       var on = chips[i].getAttribute('data-type') === type;
       chips[i].classList.toggle('on', on);
@@ -2477,9 +2555,7 @@ export const HOME_JS = `
         }
         lastItems = x.j.items || [];
         fillCities(x.j.cities || []);
-        countEl.textContent = lastItems.length + ' işletme listeleniyor' + (state.q || state.type || state.city ? ' (filtreli)' : '');
-        render(lastItems);
-        updateMap(lastItems);
+        show();
       })
       .catch(function () {
         countEl.textContent = '';
@@ -2510,9 +2586,7 @@ export const HOME_JS = `
         if (!j) return;
         lastItems = j.items || [];
         fillCities(j.cities || []);
-        countEl.textContent = lastItems.length + ' işletme listeleniyor' + (state.q || state.type || state.city ? ' (filtreli)' : '');
-        render(lastItems);
-        updateMap(lastItems);
+        show();
       })
       .catch(function () {})
       .finally(function () { quieting = false; });
@@ -2530,10 +2604,23 @@ export const HOME_JS = `
     if (e.key === 'Enter') { clearTimeout(qTimer); state.q = qInput.value.trim(); load(); }
   });
 
+  // ---- karttaki kalp
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fav]');
+    if (!b) return;
+    var on = toggleFav(b.getAttribute('data-fav'));
+    if (on === null) { toast('Favori kaydedilemedi — tarayıcın bu sitede veri saklamaya izin vermiyor.', 'err'); return; }
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    toast(on ? 'Favorilerine eklendi.' : 'Favorilerinden çıkarıldı.', 'ok');
+    if (state.fav && !on) show();
+  });
+
   // ---- tür çipleri
   document.getElementById('chips').addEventListener('click', function (e) {
     var btn = e.target.closest('.chip');
     if (!btn) return;
+    if (btn === favChip) { setFavMode(!state.fav); show(); return; }
     state.type = btn.getAttribute('data-type') || '';
     setChip(state.type);
     load();
@@ -2572,9 +2659,10 @@ export const HOME_JS = `
     var sorted = lastItems.slice().sort(function (a, b) {
       return (a._d === null ? 1e12 : a._d) - (b._d === null ? 1e12 : b._d);
     });
-    render(sorted);
+    lastItems = sorted;
+    setFavMode(false);
     initMap();
-    updateMap(sorted);
+    show();
     setUserDot(la, ln);
     var nearest = sorted[0];
     locStatus.innerHTML = 'En yakın işletme: <b>' + esc(nearest.name) + '</b> (' + esc(fmtKm(nearest._d)) + ') — haritada mavi pinle işaretlendi.';
@@ -2691,11 +2779,44 @@ export const DETAIL_JS = `
     a.addEventListener('click', function (e) { e.preventDefault(); scrollToBooking(); });
   });
   var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
-  // 🔁 Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
+  // Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
   var URLP = new URLSearchParams(location.search);
   var replanSvc = URLP.get('service') || '';
   var isReplan = URLP.get('tekrar') === '1';
+  // "Yeniden al": önceki personelin adı gelir; hâlâ çalışıyor ve hizmeti veriyorsa önceden seçilir
+  var replanStaff = isReplan ? (URLP.get('personel') || '') : '';
+
+  // ---- favoriler: üyelik istemez, bu cihazda saklanır (en çok 100 işletme)
+  var FAV_KEY = 'gnc_favs';
+  function loadFavs() {
+    try {
+      var v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (_) { return []; }
+  }
+  // Yeni durumu döndürür; kaydedilemezse (gizli sekme, dolu depolama) null
+  function toggleFav(slug) {
+    var list = loadFavs();
+    var i = list.indexOf(slug);
+    if (i === -1) list.unshift(slug); else list.splice(i, 1);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 100))); } catch (_) { return null; }
+    return i === -1;
+  }
+  var favT = document.getElementById('fav-toggle');
+  function paintFav(on) {
+    favT.classList.toggle('on', on);
+    favT.setAttribute('aria-pressed', String(on));
+    favT.querySelector('span').textContent = on ? 'Favorilerimde' : 'Favorilere ekle';
+  }
+  if (favT) {
+    paintFav(loadFavs().indexOf(P.slug) !== -1);
+    favT.addEventListener('click', function () {
+      var on = toggleFav(P.slug);
+      if (on === null) { toast('Favori kaydedilemedi — tarayıcın bu sitede veri saklamaya izin vermiyor.', 'err'); return; }
+      paintFav(on);
+    });
+  }
 
   // ---- telefon görüntü maskeleme: "05329999999" → "0532 999 99 99"
   // Yalnızca input görüntüsü; gönderilen değer sunucu tarafında normalize edilir.
@@ -2726,7 +2847,7 @@ export const DETAIL_JS = `
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 
-  // 🔔 hatırlatıcı tercihi (localStorage; /uyelik sayfasındaki toggle ile aynı
+  // hatırlatıcı tercihi (localStorage; /uyelik sayfasındaki toggle ile aynı
   // anahtar) — kapalıysa ICS linkine &alarm=0 eklenir (VALARM yazılmaz)
   function remindersOn() {
     try { return (localStorage.getItem('gnc_reminders') || 'on') !== 'off'; } catch (_) { return true; }
@@ -2770,7 +2891,7 @@ export const DETAIL_JS = `
     }
   })();
 
-  // ---- değerlendirme formu (⭐) — hizmet olsun olmasın çalışır
+  // ---- değerlendirme formu () — hizmet olsun olmasın çalışır
   (function () {
     var openBtn = document.getElementById('rev-open');
     var form = document.getElementById('review-form');
@@ -2921,6 +3042,10 @@ export const DETAIL_JS = `
       loadSlots();
     });
   }
+  if (isReplan && replanStaff) {
+    var prevStaff = staffForService(state.serviceId).filter(function (st) { return st.name === replanStaff; })[0];
+    if (prevStaff) state.staffId = prevStaff.id;
+  }
   fillStaff();
 
   // ---- 14 günlük tarih gridı
@@ -2979,7 +3104,7 @@ export const DETAIL_JS = `
 
   function loadSlots() {
     hideErr();
-    closeWaitlist(); // ⏳ yeni yükleme — otomatik açılan bekleme bölümünü kapat
+    closeWaitlist(); // yeni yükleme — otomatik açılan bekleme bölümünü kapat
     if (!state.serviceId || !state.date) return;
     slotsEl.innerHTML = '<div class="slotload"><span class="spin dark"></span> Uygun saatler yükleniyor…</div>';
     var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
@@ -3131,7 +3256,7 @@ export const DETAIL_JS = `
         if (STAFF[i].id === state.staffId) { stName = STAFF[i].name; break; }
       }
     }
-    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">✓</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + esc(fmtPrice(s.price, s.currency)) : '') + '</span>';
     if (sumEl.hidden) {
       sumEl.classList.remove('show');
       void sumEl.offsetWidth;
@@ -3269,7 +3394,7 @@ export const DETAIL_JS = `
     if (d.appointmentCode) {
       $('#s-code').textContent = d.appointmentCode;
       $('#s-code-row').hidden = false;
-      // 📅 takvime ekle — randevu koduyla ICS indir (hatırlatıcı tercihi kapalıysa alarm'sız)
+      // takvime ekle — randevu koduyla ICS indir (hatırlatıcı tercihi kapalıysa alarm'sız)
       var icsL = document.getElementById('s-ics-link');
       if (icsL) {
         var icsH = gwq('/api/appointments/ics?code=' + encodeURIComponent(d.appointmentCode));
@@ -3337,12 +3462,12 @@ export const DETAIL_JS = `
     buildDates();
     updateSummary();
     if (isReplan) {
-      // 🔁 tekrar planlama: saatler henüz yüklenmez (tarih yok) — kullanıcıya rehber göster
+      // tekrar planlama: saatler henüz yüklenmez (tarih yok) — kullanıcıya rehber göster
       var rs = svcById(state.serviceId) || {};
-      slotsEl.innerHTML = '<p class="hint">Tekrar planlama: <b>' + esc(rs.name || 'Hizmet') + '</b> seçili — tarih ve saat seç.</p>';
+      slotsEl.innerHTML = '<p class="hint">Yeni randevu: <b>' + esc(rs.name || 'Hizmet') + '</b> seçili — tarih ve saat seç.</p>';
       var replanTarget = document.getElementById('randevu');
       scrollToBooking();
-      toast('Tekrar planlama — hizmet hazır: ' + (rs.name || '') + '. Tarih ve saat seç.', 'ok');
+      toast('Yeni randevu — hizmet hazır: ' + (rs.name || '') + '. Tarih ve saat seç.', 'ok');
     } else {
       loadSlots();
     }
@@ -3385,7 +3510,7 @@ export const DETAIL_JS = `
     }
   }
 
-  // ---- ⏳ bekleme listesi (dolu slot alternatifi — Fresha/Booksy waitlist)
+  // ---- bekleme listesi (dolu slot alternatifi — Fresha/Booksy waitlist)
   var wlBox = document.getElementById('waitlist-box');
   var wlDone = document.getElementById('wl-done');
   var wlAuto = false; // bölüm otomatik (slot yok/dolu) mı açıldı
@@ -3502,7 +3627,7 @@ export const DETAIL_JS = `
       .then(function (x) {
         if (x.ok && x.j && x.j.member) {
           if (btn) {
-            btn.textContent = '👤 ' + String(x.j.member.name || '').trim().split(/\\s+/)[0];
+            btn.textContent = String(x.j.member.name || '').trim().split(/\\s+/)[0];
             btn.classList.add('logged');
             btn.setAttribute('aria-label', 'Üyelik — ' + x.j.member.name);
           }
@@ -3687,9 +3812,9 @@ export const MEMBER_JS = `
   function saveAuth(v) { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch (_) {} }
   function clearAuth() { try { localStorage.removeItem(LS_KEY); } catch (_) {} }
 
-  // ---- 🔔 hatırlatıcı tercihi (localStorage — bu tur için istemci tarafı çözüm:
+  // ---- hatırlatıcı tercihi (localStorage — bu tur için istemci tarafı çözüm:
   // şemada üye tercih modeli yok ve şemaya dokunulamıyor). Tercih kapalıysa
-  // "📅 Takvime ekle" linkine &alarm=0 eklenir → ICS'e VALARM bloğu yazılmaz.
+  // "Takvime ekle" linkine &alarm=0 eklenir → ICS'e VALARM bloğu yazılmaz.
   var REM_KEY = 'gnc_reminders';
   function remindersOn() {
     try { return (localStorage.getItem(REM_KEY) || 'on') !== 'off'; } catch (_) { return true; }
@@ -3708,7 +3833,7 @@ export const MEMBER_JS = `
       : 'Kapalı — takvime eklediğin randevuda hatırlatma olmaz';
   }
 
-  // "📅 Takvime ekle" indirme linki (3002 same-origin proxy'si)
+  // "Takvime ekle" indirme linki (3002 same-origin proxy'si)
   function icsHref(code) {
     var h = gwq('/api/appointments/ics?code=' + encodeURIComponent(code));
     if (!remindersOn()) h += '&alarm=0';
@@ -3763,7 +3888,7 @@ export const MEMBER_JS = `
     showTab('login');
   }
 
-  // ---- 🎟️ damga kartlarım (sadakat — "N hizmet al → 1 ücretsiz")
+  // ---- damga kartlarım (sadakat — "N hizmet al → 1 ücretsiz")
   // Yalnız üye girişliyken görünür (bölüm #mem-logged içinde). Kartlar
   // aktif damga programı olan işletmeler için döner; damga basma işlemi
   // randevu tamamlandığında / admin panelinden yapılır.
@@ -3779,7 +3904,7 @@ export const MEMBER_JS = `
       var st = Math.max(0, Math.min(Number(c.stamps) || 0, req));
       var dots = '';
       for (var i = 0; i < req; i++) {
-        dots += '<span class="sc-dot ' + (i < st ? 'full' : 'empty') + '" aria-hidden="true">' + (i < st ? '✓' : '·') + '</span>';
+        dots += '<span class="sc-dot ' + (i < st ? 'full' : 'empty') + '" aria-hidden="true">' + (i < st ? '${CHECK_SVG}' : '') + '</span>';
       }
       var kalan = Math.max(req - st, 0);
       var reward = kalan > 0
@@ -3861,7 +3986,7 @@ export const MEMBER_JS = `
 
   // ---- iptal edilen randevuların kısa süreli yerel kaydı ----
   // API aktif randevuları döndürür (iptal olanlar sunucuda filtrelenir); iptal
-  // edilenler 30 gün boyunca burada tutulur ki "🔁 Tekrar planla" kısayolu
+  // edilenler 30 gün boyunca burada tutulur ki "Tekrar planla" kısayolu
   // kart üzerinde görünsün. Aynı işletme+hizmete yeni randevu alınca kayıt düşer.
   var CANCELLED_KEY = 'gnc_cancelled_appts';
   var CANCELLED_TTL = 30 * 24 * 3600 * 1000;
@@ -3890,19 +4015,19 @@ export const MEMBER_JS = `
   function apptCard(it, cancelledMode) {
     var st = cancelledMode ? ST.iptal : (ST[it.status] || { label: it.status, cls: 'st-gelmedi' });
     var cancellable = !cancelledMode && (it.status === 'beklemede' || it.status === 'onaylandi') && new Date(it.date).getTime() > Date.now();
-    // İptal edilen randevu → aynı işletme/hizmete tekrar planlama kısayolu
+    var past = !cancelledMode && (it.status === 'tamamlandi' || new Date(it.date).getTime() < Date.now());
+    // İptal edilen ya da geçmiş randevu → aynı işletme/hizmete tekrar planlama kısayolu
     var replan = '';
-    if (cancelledMode && it.providerSlug) {
-      replan = '<button type="button" class="appt-replan" data-slug="' + esc(it.providerSlug) + '" data-svc="' + esc(it.serviceId || '') + '" aria-label="' + esc(it.providerName || '') + ' — ' + esc(it.serviceName || 'aynı hizmet') + ' için yeni randevu al">Tekrar planla</button>';
+    if ((cancelledMode || past) && it.providerSlug) {
+      replan = '<button type="button" class="appt-replan" data-slug="' + esc(it.providerSlug) + '" data-svc="' + esc(it.serviceId || '') + '" data-staff="' + esc(it.staffName || '') + '" aria-label="' + esc(it.providerName || '') + ' — ' + esc(it.serviceName || 'aynı hizmet') + ' için yeni randevu al">' + (cancelledMode ? 'Tekrar planla' : 'Yeniden al') + '</button>';
     }
-    // ⭐ Değerlendirme: tamamlanmış ya da tarihi geçmiş + henüz değerlendirilmemiş
+    // Değerlendirme: tamamlanmış ya da tarihi geçmiş + henüz değerlendirilmemiş
     // (iptal/reddedildi randevular API'de zaten listelenmez)
-    var reviewable = !cancelledMode && !it.reviewed && it.providerSlug &&
-      (it.status === 'tamamlandi' || new Date(it.date).getTime() < Date.now());
+    var reviewable = past && !it.reviewed && it.providerSlug;
     var reviewBtn = reviewable
       ? '<button type="button" class="appt-review" data-id="' + esc(it.id) + '" data-slug="' + esc(it.providerSlug) + '" data-biz="' + esc(it.providerName || '') + '" data-svc="' + esc(it.serviceName || 'Hizmet') + '" data-when="' + esc(fmtWhen(it.date)) + '" data-code="' + esc(it.code || '') + '" aria-label="' + esc(it.providerName || '') + ' — ' + esc(it.serviceName || 'hizmet') + ' randevusunu değerlendir">Değerlendir</button>'
       : '';
-    // 📅 Takvime ekle: aktif randevuların ICS dosyası. İptal kartında
+    // Takvime ekle: aktif randevuların ICS dosyası. İptal kartında
     // gösterilmez (iptal randevuyu takvime eklemek anlamsız — orada "Tekrar
     // planla" kısayolu öne çıkar; sunucu yine de STATUS:CANCELLED üretir).
     var icsBtn = (!cancelledMode && it.code)
@@ -3948,18 +4073,19 @@ export const MEMBER_JS = `
         cancelAppointment(b.getAttribute('data-id'));
       });
     });
-    // 🔁 Tekrar planla: aynı işletmenin randevu formuna taşı, hizmeti önceden seç
+    // Tekrar planla: aynı işletmenin randevu formuna taşı, hizmeti önceden seç
     // (tarih boş bırakılır — kullanıcı yeni tarihi/saati kendisi seçer)
     listEl.querySelectorAll('.appt-replan').forEach(function (b) {
       b.addEventListener('click', function () {
         var slug = b.getAttribute('data-slug');
         var svc = b.getAttribute('data-svc');
+        var staff = b.getAttribute('data-staff');
         if (!slug) return;
-        var extra = 'tekrar=1' + (svc ? '&service=' + encodeURIComponent(svc) : '');
+        var extra = 'tekrar=1' + (svc ? '&service=' + encodeURIComponent(svc) : '') + (staff ? '&personel=' + encodeURIComponent(staff) : '');
         location.href = withParams(bizHref(slug), extra);
       });
     });
-    // ⭐ Değerlendir: overlay formunu bu randevu için aç (appointmentId önceden dolu)
+    // Değerlendir: overlay formunu bu randevu için aç (appointmentId önceden dolu)
     listEl.querySelectorAll('.appt-review').forEach(function (b) {
       b.addEventListener('click', function () {
         openRevOverlay({
@@ -3974,7 +4100,7 @@ export const MEMBER_JS = `
     });
   }
 
-  // ---- ⭐ değerlendirme overlay (Randevularım → Değerlendir)
+  // ---- değerlendirme overlay (Randevularım → Değerlendir)
   var revOverlay = document.getElementById('rev-overlay');
   var revTarget = null;
   var revRating = 0;
@@ -4054,8 +4180,8 @@ export const MEMBER_JS = `
     });
   })();
 
-  // ---- 🔔 hatırlatıcı toggle: tercih localStorage'a yazılır; kartlardaki
-  // "📅 Takvime ekle" linkleri alarm parametresine göre yeniden çizilir.
+  // ---- hatırlatıcı toggle: tercih localStorage'a yazılır; kartlardaki
+  // "Takvime ekle" linkleri alarm parametresine göre yeniden çizilir.
   (function () {
     var row = document.getElementById('rem-toggle');
     if (!row) return;
@@ -4214,7 +4340,7 @@ export const MEMBER_JS = `
       });
   });
 
-  // ---- ⏳ bekleme durumum (telefonla sorgu — üyeliksiz de çalışır)
+  // ---- bekleme durumum (telefonla sorgu — üyeliksiz de çalışır)
   (function () {
     var qForm = document.getElementById('wlq-form');
     if (!qForm) return;
