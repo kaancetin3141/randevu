@@ -702,6 +702,14 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
   font:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:44px;transition:all .15s;
 }
 .quick-slot:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+.people{display:flex;gap:8px;margin:8px 0 20px}
+.people-btn{
+  flex:1;max-width:76px;min-height:44px;border-radius:14px;border:1px solid var(--hair-strong);background:#fff;
+  font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:all .18s var(--ease);
+}
+.people-btn:hover{border-color:var(--sub)}
+.people-btn:focus-visible{outline:3px solid rgba(0,113,227,.45)}
+.people-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .slot{
   border:1px solid var(--hair-strong);background:#fff;border-radius:980px;cursor:pointer;
@@ -1784,6 +1792,10 @@ export function detailPage(a: {
 
       <div id="slot-block">
         <span class="f-eyebrow">3 · Saat</span>
+        <span class="f-label" id="people-l">Kaç kişi? <span class="mini-note" style="font-weight:400">· aynı hizmet için</span></span>
+        <div class="people" id="people" role="group" aria-labelledby="people-l">
+          ${[1, 2, 3, 4].map((n) => `<button type="button" class="people-btn${n === 1 ? ' on' : ''}" data-n="${n}" aria-pressed="${n === 1}">${n}</button>`).join('')}
+        </div>
         <span class="f-label" id="slots-l">Saat seç</span>
         <button type="button" class="quick-slot" id="quick-slot" hidden aria-label="İlk uygun saati seç"></button>
         <div class="slots" id="slots" aria-live="polite" aria-labelledby="slots-l"></div>
@@ -2789,7 +2801,8 @@ export const DETAIL_JS = `
   document.querySelectorAll('a[href="#randevu"]').forEach(function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); scrollToBooking(); });
   });
-  var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any' };
+  var state = { serviceId: SVCS.length ? SVCS[0].id : null, date: null, time: null, staffId: 'any', people: 1 };
+  var seatMap = {}; // saat → gruptaki kişilerin saat ve indirimi
   // Tekrar planlama (Randevularım → "Tekrar planla"): ?tekrar=1&service=<id>
   // Hizmet önceden seçilir, tarih/saat BOŞ başlar (kullanıcı yeni tarihi seçer)
   var URLP = new URLSearchParams(location.search);
@@ -3088,6 +3101,39 @@ export const DETAIL_JS = `
     });
   }
 
+  // ---- kişi sayısı: grup aynı anda sığmazsa kalanlar hemen ardından alınır
+  function peopleQ() { return state.people > 1 ? '&people=' + state.people : ''; }
+  var peopleEl = document.getElementById('people');
+  function setPeople(n) {
+    state.people = n;
+    var bs = peopleEl.querySelectorAll('.people-btn');
+    for (var i = 0; i < bs.length; i++) {
+      var on = Number(bs[i].getAttribute('data-n')) === n;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  peopleEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.people-btn');
+    if (!b) return;
+    setPeople(Number(b.getAttribute('data-n')));
+    state.time = null;
+    updateSummary();
+    loadSlots();
+  });
+  // "2 kişi 14:00, 1 kişi 14:30"
+  function seatText(seats) {
+    var order = [], n = {};
+    seats.forEach(function (s) { if (!n[s.time]) { n[s.time] = 0; order.push(s.time); } n[s.time]++; });
+    return order.map(function (t) { return n[t] + ' kişi ' + t; }).join(', ');
+  }
+  function groupSummary(s) {
+    var seats = seatMap[state.time];
+    if (state.people < 2 || !seats) return null;
+    var total = seats.reduce(function (sum, x) { return sum + Math.round(s.price * (1 - x.discount / 100)); }, 0);
+    return ' <b>' + esc(seatText(seats)) + '</b>' + (typeof s.price === 'number' ? ' · toplam ' + esc(fmtPrice(total, s.currency)) : '');
+  }
+
   // ---- slotlar + "İlk uygun saat" hızlı seçimi
   var quickBtn = document.getElementById('quick-slot');
   var quickTime = null;
@@ -3119,7 +3165,7 @@ export const DETAIL_JS = `
     if (!state.serviceId || !state.date) return;
     slotsEl.innerHTML = '<div class="slotload"><span class="spin dark"></span> Uygun saatler yükleniyor…</div>';
     var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
-    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ), { headers: { accept: 'application/json' }, cache: 'no-store' })
+    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ + peopleQ()), { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) {
@@ -3145,6 +3191,7 @@ export const DETAIL_JS = `
   }
 
   function slotEmptyHint() {
+    if (state.people > 1) return 'Bu tarihte ' + state.people + ' kişiye birlikte yer yok. Başka bir tarih seç ya da kişi sayısını azalt.';
     if (state.staffId && state.staffId !== 'any') {
       return 'Seçilen personel bu tarihte uygun değil (izinli olabilir). “Fark etmez” seçebilir veya başka bir tarih deneyebilirsin.';
     }
@@ -3154,12 +3201,13 @@ export const DETAIL_JS = `
   function renderSlots(slots) {
     if (!slots.length) {
       slotsEl.innerHTML = '<p class="hint">' + esc(slotEmptyHint()) + '</p>';
-      if (!bookingComplete()) openWaitlist(true); // slot yok alternatifi
+      if (!bookingComplete() && state.people < 2) openWaitlist(true); // slot yok alternatifi
       updateSummary();
       return;
     }
     slotsEl.innerHTML = '';
     var anyFree = false;
+    seatMap = {};
     slots.forEach(function (s, idx) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -3174,6 +3222,7 @@ export const DETAIL_JS = `
         b.setAttribute('data-off', String(s.discount));
       }
       b.setAttribute('data-time', s.time);
+      if (s.seats) seatMap[s.time] = s.seats;
       if (s.available) {
         anyFree = true;
         b.addEventListener('click', function () {
@@ -3196,7 +3245,7 @@ export const DETAIL_JS = `
       p.className = 'hint';
       p.textContent = slotEmptyHint();
       slotsEl.appendChild(p);
-      if (!bookingComplete()) openWaitlist(true); // tüm saatler dolu alternatifi
+      if (!bookingComplete() && state.people < 2) openWaitlist(true); // tüm saatler dolu alternatifi
     }
     updateSummary();
   }
@@ -3208,7 +3257,7 @@ export const DETAIL_JS = `
     if (document.hidden || bookingComplete()) return;
     if (!form || form.hidden) return;
     var staffQ = state.staffId && state.staffId !== 'any' ? '&staffId=' + encodeURIComponent(state.staffId) : '';
-    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ + '&_=' + Date.now()), { headers: { accept: 'application/json' }, cache: 'no-store' })
+    fetch(gwq('/api/businesses/' + encodeURIComponent(P.slug) + '/slots?date=' + state.date + '&serviceId=' + encodeURIComponent(state.serviceId) + staffQ + peopleQ() + '&_=' + Date.now()), { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || !Array.isArray(j.slots)) return;
@@ -3276,7 +3325,7 @@ export const DETAIL_JS = `
     }
     var offBtn = slotsEl.querySelector('.slot[data-time="' + state.time + '"]');
     var off = offBtn ? Number(offBtn.getAttribute('data-off')) || 0 : 0;
-    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + (off ? '<s>' + esc(fmtPrice(s.price, s.currency)) + '</s> ' + esc(fmtPrice(Math.round(s.price * (1 - off / 100)), s.currency)) + ' (%' + off + ' indirim)' : esc(fmtPrice(s.price, s.currency))) : '') + '</span>';
+    sumEl.innerHTML = '<span class="sum-check" aria-hidden="true">${CHECK_SVG}</span><span><b>' + esc(s.name) + '</b>' + (stName ? ' · ' + esc(stName) : '') + ' · ' + esc(fmtDateTr(state.date)) + (groupSummary(s) || ' <b>' + esc(state.time) + '</b>' + (typeof s.price === 'number' ? ' · ' + (off ? '<s>' + esc(fmtPrice(s.price, s.currency)) + '</s> ' + esc(fmtPrice(Math.round(s.price * (1 - off / 100)), s.currency)) + ' (%' + off + ' indirim)' : esc(fmtPrice(s.price, s.currency))) : '')) + '</span>';
     if (sumEl.hidden) {
       sumEl.classList.remove('show');
       void sumEl.offsetWidth;
@@ -3347,6 +3396,7 @@ export const DETAIL_JS = `
         staffId: state.staffId && state.staffId !== 'any' ? state.staffId : null,
         date: state.date,
         time: state.time,
+        people: state.people > 1 ? state.people : undefined,
         customerName: name,
         customerPhone: phone,
         customerEmail: email,
@@ -3395,13 +3445,16 @@ export const DETAIL_JS = `
   function showSuccess(d) {
     $('#s-biz').textContent = d.providerName || P.name;
     $('#s-service').textContent = d.serviceName || '';
-    $('#s-when').textContent = (d.date || '') + ' ' + (d.time || '');
+    var grp = Array.isArray(d.group) ? d.group : null;
+    $('#s-when').textContent = (d.date || '') + ' ' + (grp ? seatText(grp) : (d.time || ''));
     $('#s-name').textContent = d.customerName || '';
     $('#s-phone').textContent = d.customerPhone || '';
     var staffRow = document.getElementById('s-staff-row');
     if (staffRow) {
       if (d.staffName) {
-        document.getElementById('s-staff').textContent = d.staffName;
+        document.getElementById('s-staff').textContent = Array.isArray(d.group)
+          ? d.group.map(function (g) { return g.staffName; }).filter(function (n, i, all) { return n && all.indexOf(n) === i; }).join(', ')
+          : d.staffName;
         staffRow.hidden = false;
       } else {
         staffRow.hidden = true;
@@ -3412,7 +3465,7 @@ export const DETAIL_JS = `
       $('#s-price-row').hidden = false;
     }
     if (d.appointmentCode) {
-      $('#s-code').textContent = d.appointmentCode;
+      $('#s-code').textContent = grp ? grp.map(function (g) { return g.appointmentCode; }).join(', ') : d.appointmentCode;
       $('#s-code-row').hidden = false;
       // takvime ekle — randevu koduyla ICS indir (hatırlatıcı tercihi kapalıysa alarm'sız)
       var icsL = document.getElementById('s-ics-link');
@@ -3473,6 +3526,7 @@ export const DETAIL_JS = `
     if ($('#f-email')) $('#f-email').value = '';
     $('#f-note').value = '';
     state.time = null;
+    setPeople(1);
     loadSlots();
     updateSummary();
     scrollToBooking();
